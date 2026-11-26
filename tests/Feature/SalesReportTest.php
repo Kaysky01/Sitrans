@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\CashShift;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Modules\Pos\Enums\OrderStatus;
@@ -144,4 +145,78 @@ it('renders the dashboard with sales widgets', function () {
     $this->actingAs($this->owner)
         ->get('/app')
         ->assertSuccessful();
+});
+
+it('computes net profit from gross margin and the cash difference at closing', function () {
+    paidOrder(
+        ['subtotal' => 50000, 'tax_amount' => 5000, 'grand_total' => 55000],
+        [['name' => 'Kopi Susu', 'unit_price' => 25000, 'quantity' => 2, 'cogs' => 8000, 'line_total' => 50000]],
+    );
+
+    CashShift::create([
+        'outlet_id' => $this->outlet->getKey(),
+        'user_id' => $this->owner->getKey(),
+        'opened_at' => now()->startOfDay()->addHours(8),
+        'closed_at' => now()->startOfDay()->addHours(17),
+        'opening_float' => 100000,
+        'expected_cash' => 155000,
+        'counted_cash' => 154000,
+        'difference' => -1000,
+        'status' => CashShift::STATUS_CLOSED,
+    ]);
+
+    $from = now()->startOfDay();
+    $to = now()->endOfDay();
+    $summary = app(SalesSummary::class)->totals($from, $to);
+    $daily = app(SalesSummary::class)->dailyProfit($from, $to)[now()->toDateString()];
+
+    expect($summary['gross_margin'])->toBe(34000.0)
+        ->and($summary['cash_difference'])->toBe(-1000.0)
+        ->and($summary['net_profit'])->toBe(33000.0)
+        ->and($daily['revenue'])->toBe(50000.0)
+        ->and($daily['cogs'])->toBe(16000.0)
+        ->and($daily['gross_margin'])->toBe(34000.0)
+        ->and($daily['net_profit'])->toBe(33000.0);
+});
+
+it('summarises opening float, cash in and counted cash per opened store', function () {
+    CashShift::create([
+        'outlet_id' => $this->outlet->getKey(),
+        'user_id' => $this->owner->getKey(),
+        'opened_at' => now()->startOfDay()->addHours(8),
+        'closed_at' => now()->startOfDay()->addHours(17),
+        'opening_float' => 100000,
+        'expected_cash' => 160000,
+        'counted_cash' => 160500,
+        'difference' => 500,
+        'status' => CashShift::STATUS_CLOSED,
+    ]);
+
+    CashShift::create([
+        'outlet_id' => $this->outlet->getKey(),
+        'user_id' => $this->owner->getKey(),
+        'opened_at' => now()->startOfDay()->addHours(18),
+        'opening_float' => 50000,
+        'status' => CashShift::STATUS_OPEN,
+    ]);
+
+    $cash = app(SalesSummary::class)->cashShifts(now()->startOfDay(), now()->endOfDay());
+
+    expect($cash['rows'])->toHaveCount(2)
+        ->and($cash['totals']['opening_float'])->toBe(150000.0)
+        ->and($cash['totals']['cash_in'])->toBe(60000.0)
+        ->and($cash['totals']['expected_cash'])->toBe(210000.0)
+        ->and($cash['totals']['counted_cash'])->toBe(160500.0)
+        ->and($cash['totals']['difference'])->toBe(500.0)
+        ->and($cash['totals']['open_count'])->toBe(1);
+});
+
+it('shows profit and the store cash recap on the sales report page', function () {
+    $this->actingAs($this->owner)
+        ->get('/app/sales-report')
+        ->assertSuccessful()
+        ->assertSee('Ringkasan Laba')
+        ->assertSee('Laba Bersih')
+        ->assertSee('Rekap Kas Toko')
+        ->assertSee('Rincian Penghasilan Harian');
 });

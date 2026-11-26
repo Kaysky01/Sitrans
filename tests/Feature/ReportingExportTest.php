@@ -71,7 +71,9 @@ it('renders a sales CSV export', function () {
         ->toContain('Subtotal menu')
         ->toContain('Penjualan bersih')
         ->toContain('Laba kotor')
-        ->toContain('Penjualan per hari')
+        ->toContain('Penghasilan per hari')
+        ->toContain('Laba bersih')
+        ->toContain('Rekap kas toko')
         ->toContain('Menu terlaris')
         ->toContain('Kopi Susu')
         ->toContain('25000');

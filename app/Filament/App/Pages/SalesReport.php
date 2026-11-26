@@ -124,6 +124,28 @@ class SalesReport extends Page
     }
 
     /**
+     * @return array<string, array{revenue: float, cogs: float, gross_margin: float, cash_difference: float, net_profit: float}>
+     */
+    #[Computed]
+    public function dailyProfit(): array
+    {
+        [$from, $to] = $this->bounds();
+
+        return app(SalesSummary::class)->dailyProfit($from, $to, $this->outletId);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    #[Computed]
+    public function cashShifts(): array
+    {
+        [$from, $to] = $this->bounds();
+
+        return app(SalesSummary::class)->cashShifts($from, $to, $this->outletId);
+    }
+
+    /**
      * @return Collection<int, object>
      */
     #[Computed]

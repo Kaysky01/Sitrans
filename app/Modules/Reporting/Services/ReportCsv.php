@@ -32,15 +32,36 @@ final class ReportCsv
             ['Total dibayar', $totals['gross']],
             ['HPP', $totals['cogs']],
             ['Laba kotor', $totals['gross_margin']],
+            ['Selisih kas toko', $totals['cash_difference']],
+            ['Laba bersih', $totals['net_profit']],
             ['Rata-rata / transaksi', $totals['avg_ticket']],
             ['Item terjual', $totals['items_sold']],
             [],
-            ['Penjualan per hari'],
-            ['Tanggal', 'Penjualan'],
+            ['Penghasilan per hari'],
+            ['Tanggal', 'Penjualan bersih', 'HPP', 'Laba kotor', 'Selisih kas', 'Laba bersih'],
         ];
 
-        foreach ($this->summary->dailySeries($from, $to, $outletId) as $day => $revenue) {
-            $lines[] = [$day, $revenue];
+        foreach ($this->summary->dailyProfit($from, $to, $outletId) as $day => $row) {
+            $lines[] = [$day, $row['revenue'], $row['cogs'], $row['gross_margin'], $row['cash_difference'], $row['net_profit']];
+        }
+
+        $cash = $this->summary->cashShifts($from, $to, $outletId);
+
+        $lines[] = [];
+        $lines[] = ['Rekap kas toko'];
+        $lines[] = ['Buka', 'Tutup', 'Kasir', 'Modal awal', 'Tunai masuk', 'Uang seharusnya', 'Uang dihitung', 'Selisih'];
+
+        foreach ($cash['rows'] as $row) {
+            $lines[] = [
+                $row['shift']->opened_at?->format('Y-m-d H:i'),
+                $row['is_open'] ? 'Masih buka' : $row['shift']->closed_at?->format('Y-m-d H:i'),
+                $row['shift']->cashier?->name,
+                $row['opening_float'],
+                $row['cash_in'],
+                $row['expected_cash'],
+                $row['counted_cash'] ?? '',
+                $row['difference'] ?? '',
+            ];
         }
 
         $lines[] = [];

@@ -158,16 +158,34 @@
 
             <!-- Bundles / Special Promos -->
             @if ($this->bundles->isNotEmpty())
-                <div class="mt-3 flex shrink-0 items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-                    <span class="shrink-0 text-[10px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400">Promo Paket:</span>
-                    @foreach ($this->bundles as $bundle)
-                        <button type="button" wire:key="bundle-{{ $bundle->id }}" wire:click="addBundle({{ $bundle->id }})"
-                            wire:loading.attr="disabled" wire:target.delay.300ms="addBundle({{ $bundle->id }})"
-                            class="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-3.5 py-1.5 text-xs font-bold text-orange-900 ring-1 ring-orange-500/30 transition hover:bg-orange-200 dark:bg-orange-950/40 dark:text-orange-200">
-                            <span>🎁 {{ $bundle->name }}</span>
-                            <span class="tabular font-black text-orange-700 dark:text-orange-300">&middot; {{ \App\Support\Format::rupiah($bundle->price) }}</span>
-                        </button>
-                    @endforeach
+                <div class="mt-3 shrink-0">
+                    <p class="text-[10px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400">Promo Paket</p>
+                    <div class="mt-1.5 flex gap-3 overflow-x-auto pb-1 scrollbar-none">
+                        @foreach ($this->bundles as $bundle)
+                            <button type="button" wire:key="bundle-{{ $bundle->id }}" wire:click="addBundle({{ $bundle->id }})"
+                                wire:loading.attr="disabled" wire:target.delay.300ms="addBundle({{ $bundle->id }})"
+                                title="Tambah paket {{ $bundle->name }}"
+                                class="group flex w-64 shrink-0 items-center gap-3 rounded-2xl bg-orange-50 p-2 pr-3 text-left ring-1 ring-orange-500/30 transition hover:bg-orange-100 disabled:opacity-60 sm:w-72 dark:bg-orange-950/40 dark:hover:bg-orange-950/60">
+                                <span class="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white dark:bg-slate-800">
+                                    <img src="{{ $bundle->imageUrl() }}" alt="{{ $bundle->name }}" class="h-full w-full object-cover" loading="lazy" />
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate text-sm font-bold text-orange-950 dark:text-orange-100">{{ $bundle->name }}</span>
+                                    @if ($bundle->items->isNotEmpty())
+                                        <span class="block truncate text-[11px] text-orange-800/80 dark:text-orange-200/70">
+                                            {{ $bundle->items->map(fn ($item) => ((int) $item->quantity > 1 ? (int) $item->quantity.'× ' : '').($item->product?->name ?? 'Menu'))->join(', ') }}
+                                        </span>
+                                    @endif
+                                    <span class="mt-0.5 block tabular text-sm font-black text-orange-700 dark:text-orange-300">{{ \App\Support\Format::rupiah($bundle->price) }}</span>
+                                </span>
+                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white shadow-sm transition group-hover:bg-orange-600">
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                        <path stroke-linecap="round" d="M12 5v14m8-8H4" />
+                                    </svg>
+                                </span>
+                            </button>
+                        @endforeach
+                    </div>
                 </div>
             @endif
 

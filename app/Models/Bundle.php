@@ -59,6 +59,11 @@ class Bundle extends Model
         return $this->hasMany(BundleItem::class);
     }
 
+    public function imageUrl(): string
+    {
+        return ImageUpload::url($this->image_path) ?? ImageUpload::placeholderUrl();
+    }
+
     /**
      * HPP snapshot of the whole bundle, summed from its component products.
      */

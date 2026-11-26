@@ -2,9 +2,11 @@
 
 namespace App\Modules\Reporting\Services;
 
+use App\Models\CashShift;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Modules\Pos\Services\CashShiftService;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -33,6 +35,8 @@ final class SalesSummary
      *     gross: float,
      *     cogs: float,
      *     gross_margin: float,
+     *     cash_difference: float,
+     *     net_profit: float,
      *     avg_ticket: float,
      *     items_sold: float
      * }
@@ -57,6 +61,11 @@ final class SalesSummary
 
         $itemsSold = (float) $this->itemQuery($from, $to, $outletId)->sum('quantity');
 
+        // Selisih kas saat tutup toko: kurang (negatif) mengurangi laba,
+        // lebih (positif) menambah laba.
+        $cashDifference = round((float) $this->closedShiftQuery($from, $to, $outletId)->sum('difference'), 2);
+        $grossMargin = round($revenue - $cogs, 2);
+
         return [
             'orders' => $orders,
             'subtotal' => round((float) ($row->subtotal ?? 0), 2),
@@ -66,7 +75,9 @@ final class SalesSummary
             'service' => (float) ($row->service ?? 0),
             'gross' => (float) ($row->gross ?? 0),
             'cogs' => round($cogs, 2),
-            'gross_margin' => round($revenue - $cogs, 2),
+            'gross_margin' => $grossMargin,
+            'cash_difference' => $cashDifference,
+            'net_profit' => round($grossMargin + $cashDifference, 2),
             'avg_ticket' => $orders > 0 ? round($revenue / $orders, 2) : 0.0,
             'items_sold' => $itemsSold,
         ];
@@ -139,6 +150,109 @@ final class SalesSummary
     }
 
     /**
+     * Laba harian per tanggal (zero-filled): penjualan bersih, HPP, laba
+     * kotor, selisih kas dari toko yang dibuka hari itu, dan laba bersih.
+     *
+     * @return array<string, array{revenue: float, cogs: float, gross_margin: float, cash_difference: float, net_profit: float}>
+     */
+    public function dailyProfit(CarbonInterface $from, CarbonInterface $to, ?int $outletId = null): array
+    {
+        $revenueByDay = $this->dailySeries($from, $to, $outletId);
+
+        $cogsByDay = $this->itemQuery($from, $to, $outletId)
+            ->join('orders as paid_orders', 'paid_orders.id', '=', 'order_items.order_id')
+            ->selectRaw('DATE(paid_orders.paid_at) as day')
+            ->selectRaw('COALESCE(SUM(order_items.cogs * order_items.quantity), 0) as cogs')
+            ->groupBy('day')
+            ->pluck('cogs', 'day');
+
+        $differenceByDay = $this->closedShiftQuery($from, $to, $outletId)
+            ->selectRaw('DATE(opened_at) as day')
+            ->selectRaw('COALESCE(SUM(difference), 0) as difference')
+            ->groupBy('day')
+            ->pluck('difference', 'day');
+
+        $series = [];
+
+        foreach ($revenueByDay as $day => $revenue) {
+            $cogs = round((float) ($cogsByDay[$day] ?? 0), 2);
+            $difference = round((float) ($differenceByDay[$day] ?? 0), 2);
+            $grossMargin = round($revenue - $cogs, 2);
+
+            $series[$day] = [
+                'revenue' => $revenue,
+                'cogs' => $cogs,
+                'gross_margin' => $grossMargin,
+                'cash_difference' => $difference,
+                'net_profit' => round($grossMargin + $difference, 2),
+            ];
+        }
+
+        return $series;
+    }
+
+    /**
+     * Rekap kas toko (buka-tutup toko) yang dibuka dalam rentang tanggal.
+     * Toko yang masih buka dihitung langsung dari transaksinya; uang
+     * dihitung & selisih baru terisi setelah toko ditutup.
+     *
+     * @return array{
+     *     rows: Collection<int, array{shift: CashShift, is_open: bool, opening_float: float, cash_in: float, expected_cash: float, counted_cash: ?float, difference: ?float}>,
+     *     totals: array{opening_float: float, cash_in: float, expected_cash: float, counted_cash: float, difference: float, open_count: int}
+     * }
+     */
+    public function cashShifts(CarbonInterface $from, CarbonInterface $to, ?int $outletId = null): array
+    {
+        $service = app(CashShiftService::class);
+
+        $rows = $this->shiftQuery($from, $to, $outletId)
+            ->with(['cashier:id,name', 'outlet:id,name'])
+            ->orderByDesc('opened_at')
+            ->get()
+            ->map(function (CashShift $shift) use ($service): array {
+                $opening = round((float) $shift->opening_float, 2);
+
+                if ($shift->isOpen()) {
+                    $expected = $service->summary($shift)['expected_cash'];
+
+                    return [
+                        'shift' => $shift,
+                        'is_open' => true,
+                        'opening_float' => $opening,
+                        'cash_in' => round($expected - $opening, 2),
+                        'expected_cash' => $expected,
+                        'counted_cash' => null,
+                        'difference' => null,
+                    ];
+                }
+
+                $expected = round((float) $shift->expected_cash, 2);
+
+                return [
+                    'shift' => $shift,
+                    'is_open' => false,
+                    'opening_float' => $opening,
+                    'cash_in' => round($expected - $opening, 2),
+                    'expected_cash' => $expected,
+                    'counted_cash' => $shift->counted_cash === null ? null : round((float) $shift->counted_cash, 2),
+                    'difference' => round((float) $shift->difference, 2),
+                ];
+            });
+
+        return [
+            'rows' => $rows,
+            'totals' => [
+                'opening_float' => round($rows->sum('opening_float'), 2),
+                'cash_in' => round($rows->sum('cash_in'), 2),
+                'expected_cash' => round($rows->sum('expected_cash'), 2),
+                'counted_cash' => round((float) $rows->sum(fn (array $row): float => (float) ($row['counted_cash'] ?? 0)), 2),
+                'difference' => round((float) $rows->sum(fn (array $row): float => (float) ($row['difference'] ?? 0)), 2),
+                'open_count' => $rows->where('is_open', true)->count(),
+            ],
+        ];
+    }
+
+    /**
      * @return Collection<int, object{name: string, qty: float, total: float}>
      */
     public function topProducts(CarbonInterface $from, CarbonInterface $to, int $limit = 10, ?int $outletId = null): Collection
@@ -189,6 +303,28 @@ final class SalesSummary
         }
 
         return $query;
+    }
+
+    /**
+     * Toko (shift kas) yang dibuka dalam rentang tanggal.
+     *
+     * @return Builder<CashShift>
+     */
+    private function shiftQuery(CarbonInterface $from, CarbonInterface $to, ?int $outletId): Builder
+    {
+        return CashShift::query()
+            ->whereBetween('opened_at', [$from, $to])
+            ->when($outletId !== null, fn (Builder $query) => $query->where('outlet_id', $outletId));
+    }
+
+    /**
+     * @return Builder<CashShift>
+     */
+    private function closedShiftQuery(CarbonInterface $from, CarbonInterface $to, ?int $outletId): Builder
+    {
+        return $this->shiftQuery($from, $to, $outletId)
+            ->where('status', CashShift::STATUS_CLOSED)
+            ->whereNotNull('counted_cash');
     }
 
     /**
