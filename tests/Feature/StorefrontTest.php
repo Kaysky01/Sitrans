@@ -46,7 +46,7 @@ it('requires customer details before an online order can be placed', function ()
     // Tanpa nama pelanggan.
     Livewire::test(Storefront::class, ['tenant' => $this->tenant])
         ->call('addToCart', $product->getKey())
-        ->set('type', 'pickup')
+        ->set('type', 'takeaway')
         ->call('placeOrder')
         ->assertHasErrors('customerName');
 
@@ -91,7 +91,7 @@ it('places an online order from the storefront', function () {
     Livewire::test(Storefront::class, ['tenant' => $this->tenant])
         ->call('addToCart', $product->getKey())
         ->set('customerName', 'Budi')
-        ->set('type', 'pickup')
+        ->set('type', 'takeaway')
         ->call('placeOrder')
         ->assertHasNoErrors();
 

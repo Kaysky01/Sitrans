@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -56,15 +55,13 @@ class Product extends Model
         static::updated(function (Product $product): void {
             $original = $product->getOriginal('image_path');
 
-            if ($product->isDirty('image_path') && filled($original) && $original !== $product->image_path) {
-                Storage::disk(config('uploads.disk'))->delete($original);
+            if ($product->wasChanged('image_path') && filled($original) && $original !== $product->image_path) {
+                ImageUpload::deleteIfUnreferenced($original);
             }
         });
 
         static::forceDeleted(function (Product $product): void {
-            if (filled($product->image_path)) {
-                Storage::disk(config('uploads.disk'))->delete($product->image_path);
-            }
+            ImageUpload::deleteIfUnreferenced($product->image_path);
         });
     }
 
@@ -162,41 +159,6 @@ class Product extends Model
 
     public function imageUrl(): string
     {
-        if ($this->image_path) {
-            return (string) ImageUpload::url($this->image_path);
-        }
-
-        $name = strtolower($this->name);
-        if (str_contains($name, 'matcha')) {
-            return asset('images/matcha.jpg');
-        }
-        if (str_contains($name, 'croissant')) {
-            return asset('images/croissant.jpg');
-        }
-        if (str_contains($name, 'roti') || str_contains($name, 'toast') || str_contains($name, 'srikaya')) {
-            return asset('images/toast.jpg');
-        }
-        if (str_contains($name, 'kentang') || str_contains($name, 'fries')) {
-            return asset('images/fries.jpg');
-        }
-        if (str_contains($name, 'tea') || str_contains($name, 'teh')) {
-            return asset('images/tea.jpg');
-        }
-        if (str_contains($name, 'choco') || str_contains($name, 'cokelat')) {
-            return asset('images/chocolate.jpg');
-        }
-
-        $categoryName = strtolower($this->category?->name ?? '');
-        if (str_contains($categoryName, 'kopi') || str_contains($name, 'kopi') || str_contains($name, 'coffee') || str_contains($name, 'espresso') || str_contains($name, 'americano') || str_contains($name, 'cappuccino')) {
-            return asset('images/coffee.jpg');
-        }
-        if (str_contains($categoryName, 'makan') || str_contains($categoryName, 'food')) {
-            return asset('images/croissant.jpg');
-        }
-        if (str_contains($categoryName, 'camilan') || str_contains($categoryName, 'snack')) {
-            return asset('images/fries.jpg');
-        }
-
-        return asset('images/coffee.jpg');
+        return ImageUpload::url($this->image_path) ?? ImageUpload::placeholderUrl();
     }
 }

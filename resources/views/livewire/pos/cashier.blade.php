@@ -31,7 +31,7 @@
         <div x-data="{ show: true }" x-init="setTimeout(() => { show = false; $wire.clearToast(); }, 4000)" x-show="show"
             x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0"
             @class([
-                'fixed right-4 top-4 z-[70] flex max-w-xs items-start gap-2 rounded-2xl px-4 py-3 text-xs font-bold shadow-xl ring-1',
+                'fixed inset-x-4 top-4 z-[70] flex items-start sm:left-auto sm:max-w-xs gap-2 rounded-2xl px-4 py-3 text-xs font-bold shadow-xl ring-1',
                 'bg-emerald-50 text-emerald-800 ring-emerald-500/30' => $toastType === 'success',
                 'bg-rose-50 text-rose-800 ring-rose-500/30' => $toastType !== 'success',
             ])>
@@ -69,7 +69,7 @@
                 <button type="button" wire:click="$set('showShiftModal', true)"
                     class="inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/30 transition hover:bg-orange-600">
                     <x-filament::icon icon="heroicon-o-clock" class="h-4 w-4" />
-                    <span class="max-[440px]:hidden">Buka Shift</span>
+                    <span class="max-[440px]:hidden">Buka Toko</span>
                 </button>
             @endif
 
@@ -135,7 +135,7 @@
         <!-- CENTER: Products & Menu Browsing -->
         <section class="flex min-w-0 flex-1 flex-col overflow-y-auto p-4 sm:p-6">
             <!-- Categories chips (mobile/tablet) -->
-            <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none xl:hidden">
+            <div class="flex shrink-0 items-center gap-2 overflow-x-auto pb-1 scrollbar-none xl:hidden">
                 <button type="button" wire:click="selectCategory(null)"
                     @class([
                         'rounded-full px-4 py-2 text-xs font-bold transition shrink-0',
@@ -158,7 +158,7 @@
 
             <!-- Bundles / Special Promos -->
             @if ($this->bundles->isNotEmpty())
-                <div class="mt-3 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                <div class="mt-3 flex shrink-0 items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
                     <span class="shrink-0 text-[10px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400">Promo Paket:</span>
                     @foreach ($this->bundles as $bundle)
                         <button type="button" wire:key="bundle-{{ $bundle->id }}" wire:click="addBundle({{ $bundle->id }})"
@@ -172,7 +172,7 @@
             @endif
 
             <!-- Product Grid -->
-            <div class="mt-4 grid grid-cols-2 gap-3 pb-24 sm:gap-4 xl:grid-cols-3 xl:pb-6 2xl:grid-cols-4">
+            <div class="mt-4 grid shrink-0 grid-cols-2 gap-3 pb-24 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-3 xl:pb-6 2xl:grid-cols-4">
                 @forelse ($this->products as $product)
                     <button type="button" wire:key="product-{{ $product->id }}" wire:click="chooseProduct({{ $product->id }})"
                         @disabled($product->is_sold_out)
@@ -202,9 +202,9 @@
                         @if ($product->description)
                             <span class="mt-0.5 text-xs text-slate-400 line-clamp-1">{{ $product->description }}</span>
                         @endif
-                        <div class="mt-auto flex items-end justify-between pt-3">
+                        <div class="mt-auto flex items-end justify-between gap-2 pt-3">
                             <span @class([
-                                'font-extrabold tabular',
+                                'min-w-0 break-words font-extrabold tabular',
                                 $product->is_sold_out ? 'text-sm text-slate-300' : 'text-sm text-navy-500 dark:text-navy-200',
                             ])>{{ \App\Support\Format::rupiah($product->price) }}</span>
                             @if (! $product->is_sold_out)
@@ -234,7 +234,7 @@
         <!-- Floating cart bar (mobile/tablet < xl): opens the cart bottom-sheet -->
         <button type="button" wire:click="toggleCart"
             @class([
-                'fixed inset-x-3 bottom-3 z-40 flex items-center justify-between gap-3 rounded-2xl bg-navy-900 px-4 py-3 text-left text-xs font-bold text-white shadow-2xl shadow-navy-900/40 ring-1 ring-white/10 backdrop-blur transition hover:bg-navy-700 xl:hidden',
+                'fixed inset-x-3 bottom-3 z-40 flex items-center justify-between gap-3 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-96 rounded-2xl bg-navy-900 px-4 py-3 text-left text-xs font-bold text-white shadow-2xl shadow-navy-900/40 ring-1 ring-white/10 backdrop-blur transition hover:bg-navy-700 xl:hidden',
                 'pointer-events-none opacity-0' => $showCart,
             ])>
             <span class="flex items-center gap-2.5">
@@ -251,7 +251,7 @@
 
         <!-- RIGHT: Order Summary & Cart Panel — bottom-sheet di bawah xl, panel tetap di xl+ -->
         <aside @class([
-            'fixed inset-x-0 bottom-0 top-[7.5rem] z-40 flex w-full max-w-sm flex-col rounded-t-3xl border-t border-slate-200 bg-white shadow-2xl shadow-slate-900/25 transition-transform duration-300 ease-out sm:inset-x-2 sm:max-w-md sm:rounded-3xl dark:border-slate-800 dark:bg-slate-900 xl:static xl:translate-y-0 xl:rounded-none xl:border-l xl:border-t-0 xl:shadow-soft xl:transition-none dark:xl:border-t-0',
+            'fixed inset-x-0 bottom-0 top-[7.5rem] z-40 mx-auto flex w-full max-w-lg flex-col rounded-t-3xl border-t border-slate-200 bg-white shadow-2xl shadow-slate-900/25 transition-transform duration-300 ease-out sm:bottom-2 sm:max-w-md sm:rounded-3xl dark:border-slate-800 dark:bg-slate-900 xl:static xl:mx-0 xl:shrink-0 xl:translate-y-0 xl:rounded-none xl:border-l xl:border-t-0 xl:shadow-soft xl:transition-none dark:xl:border-t-0',
             'translate-y-0' => $showCart,
             'translate-y-full' => ! $showCart,
         ])>
@@ -307,7 +307,7 @@
 
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Tipe Pesanan <span class="text-danger-600">*</span></p>
-                        <span class="text-[10px] text-slate-400" title="Dine In: makan di kafe. Take Away: bungkus bawa pulang sekarang. Pickup: pesan duluan, diambil nanti.">Panduan tipe</span>
+                        <span class="text-[10px] text-slate-400" title="Dine In: makan di kafe. Take Away: bungkus bawa pulang sekarang.">Panduan tipe</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
                         @foreach (\App\Modules\Pos\Enums\OrderType::cases() as $type)
@@ -364,7 +364,7 @@
                         @foreach ($this->order->items as $item)
                             <li wire:key="item-{{ $item->id }}" class="py-3.5">
                                 <div class="flex items-start justify-between gap-2">
-                                    <p class="text-sm font-bold text-slate-900 dark:text-slate-100">{{ $item->name }}</p>
+                                    <p class="min-w-0 break-words text-sm font-bold text-slate-900 dark:text-slate-100">{{ $item->name }}</p>
                                     <span class="shrink-0 tabular text-sm font-bold text-slate-900 dark:text-slate-100">
                                         {{ \App\Support\Format::rupiah($item->line_total) }}
                                     </span>
@@ -590,7 +590,7 @@
                         <x-filament::icon icon="heroicon-o-clock" class="h-5 w-5" />
                     </div>
                     <div>
-                        <h3 class="font-serif text-base font-bold text-slate-900 dark:text-white">Buka Shift Kasir</h3>
+                        <h3 class="font-serif text-base font-bold text-slate-900 dark:text-white">Buka Toko</h3>
                         <p class="text-xs text-slate-500">Catat modal awal kasir hari ini</p>
                     </div>
                 </div>
@@ -607,7 +607,7 @@
                     </button>
                     <button type="button" wire:click="openShift" wire:target="openShift" wire:loading.attr="disabled"
                         class="flex-1 rounded-full bg-navy-500 py-2.5 text-xs font-bold text-white shadow-md hover:bg-navy-900 disabled:opacity-60">
-                        <span wire:loading.remove wire:target="openShift">Buka Shift Sekarang</span>
+                        <span wire:loading.remove wire:target="openShift">Buka Toko Sekarang</span>
                         <span wire:loading wire:target="openShift">Membuka…</span>
                     </button>
                 </div>
@@ -655,8 +655,8 @@
     @if ($showPaymentModal && $this->order)
         <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-xs sm:items-center sm:p-4">
             <div class="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6 dark:bg-slate-900">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-                    <div>
+                <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
+                    <div class="min-w-0">
                         <h3 class="font-serif text-lg font-black text-slate-900 dark:text-white">Proses Pembayaran</h3>
                         <p class="text-xs text-slate-500">Pesanan #{{ $this->order->number }}</p>
                     </div>
@@ -671,11 +671,11 @@
                 <!-- Payment Methods Grid -->
                 <div class="mt-4">
                     <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">Pilih Metode Pembayaran</label>
-                    <div class="grid grid-cols-3 gap-2">
+                    <div class="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3">
                         @foreach ($this->paymentMethods as $method)
                             <button type="button" wire:key="pm-{{ $method->id }}" wire:click="$set('paymentMethodId', {{ $method->id }})"
                                 @class([
-                                    'flex flex-col items-center justify-center rounded-2xl p-3 text-xs font-bold transition border',
+                                    'flex min-w-0 flex-col items-center justify-center rounded-2xl border p-3 text-center text-xs font-bold leading-tight transition',
                                     'border-navy-500 bg-navy-100/60 text-navy-900 ring-2 ring-navy-500/25 dark:border-navy-200 dark:bg-navy-900 dark:text-navy-200' => $paymentMethodId === $method->id,
                                     'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200' => $paymentMethodId !== $method->id,
                                 ])>
@@ -685,7 +685,7 @@
                                     @elseif ($method->code === 'transfer') 🏦
                                     @else 💳 @endif
                                 </span>
-                                <span class="mt-1">{{ $method->name }}</span>
+                                <span class="mt-1 break-words">{{ $method->name }}</span>
                             </button>
                         @endforeach
                     </div>

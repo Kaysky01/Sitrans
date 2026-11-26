@@ -3,13 +3,13 @@
 namespace App\Models;
 
 use App\Support\Tenant\BelongsToTenant;
+use App\Support\Uploads\ImageUpload;
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'slug', 'image_path', 'sort_order', 'is_active'])]
@@ -31,15 +31,13 @@ class Category extends Model
         static::updated(function (Category $category): void {
             $original = $category->getOriginal('image_path');
 
-            if ($category->isDirty('image_path') && filled($original) && $original !== $category->image_path) {
-                Storage::disk(config('uploads.disk'))->delete($original);
+            if ($category->wasChanged('image_path') && filled($original) && $original !== $category->image_path) {
+                ImageUpload::deleteIfUnreferenced($original);
             }
         });
 
         static::forceDeleted(function (Category $category): void {
-            if (filled($category->image_path)) {
-                Storage::disk(config('uploads.disk'))->delete($category->image_path);
-            }
+            ImageUpload::deleteIfUnreferenced($category->image_path);
         });
     }
 

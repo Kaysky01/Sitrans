@@ -14,7 +14,7 @@
         <div x-data="{ show: true }" x-init="setTimeout(() => { show = false; $wire.clearToast(); }, 4000)" x-show="show"
             x-transition
             @class([
-                'fixed right-4 top-20 z-[70] flex max-w-xs items-start gap-2 rounded-2xl px-4 py-3 text-xs font-bold shadow-xl ring-1',
+                'fixed inset-x-4 top-20 z-[70] flex items-start sm:left-auto sm:max-w-xs gap-2 rounded-2xl px-4 py-3 text-xs font-bold shadow-xl ring-1',
                 'bg-emerald-50 text-emerald-800 ring-emerald-500/30' => $toastType === 'success',
                 'bg-rose-50 text-rose-800 ring-rose-500/30' => $toastType !== 'success',
             ])>
@@ -92,7 +92,7 @@
             </div>
 
             <div class="grid gap-4 px-4 py-4 sm:px-5 lg:grid-cols-[1.4fr_1fr_auto] lg:items-center">
-                <div>
+                <div class="min-w-0">
                     <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                         <h3 class="font-display text-lg font-black text-slate-900">#{{ $order->number }}</h3>
                         <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
@@ -116,12 +116,12 @@
                     @endif
                 </div>
 
-                <div>
+                <div class="min-w-0">
                     <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Item pesanan</p>
                     <ul class="mt-1 space-y-0.5 text-xs text-slate-700">
                         @foreach ($order->items->take(3) as $item)
                             <li class="flex justify-between gap-3">
-                                <span class="truncate">{{ (int) $item->quantity }}&times; {{ $item->name }}</span>
+                                <span class="min-w-0 truncate">{{ (int) $item->quantity }}&times; {{ $item->name }}</span>
                                 <span class="shrink-0 tabular font-semibold">{{ \App\Support\Format::rupiah($item->line_total) }}</span>
                             </li>
                         @endforeach

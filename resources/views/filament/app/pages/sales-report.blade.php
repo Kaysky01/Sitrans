@@ -81,10 +81,10 @@
         @endforeach
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid gap-6 xl:grid-cols-2">
         <x-filament::section heading="Menu Terlaris (Top Products)">
             <div class="overflow-x-auto">
-            <table class="min-w-[32rem] w-full text-sm">
+            <table class="min-w-[20rem] w-full text-sm">
                 <thead>
                     <tr class="border-b border-slate-100 text-left text-xs font-bold uppercase tracking-wider text-slate-400">
                         <th class="pb-3">Menu</th>
@@ -109,7 +109,7 @@
 
         <x-filament::section heading="Pecahan Metode Pembayaran">
             <div class="overflow-x-auto">
-            <table class="min-w-[32rem] w-full text-sm">
+            <table class="min-w-[20rem] w-full text-sm">
                 <thead>
                     <tr class="border-b border-slate-100 text-left text-xs font-bold uppercase tracking-wider text-slate-400">
                         <th class="pb-3">Metode Bayar</th>
@@ -139,7 +139,7 @@
 
     <x-filament::section heading="Rincian Penjualan Harian">
         <div class="max-h-96 overflow-x-auto overflow-y-auto">
-            <table class="min-w-[28rem] w-full text-sm">
+            <table class="min-w-[18rem] w-full text-sm">
                 <thead>
                     <tr class="border-b border-slate-100 text-left text-xs font-bold uppercase tracking-wider text-slate-400">
                         <th class="pb-3">Hari & Tanggal</th>

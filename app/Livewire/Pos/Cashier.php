@@ -463,7 +463,7 @@ class Cashier extends Component
     public static function detailRules(): array
     {
         return [
-            'orderType' => ['required', 'in:dine_in,takeaway,pickup'],
+            'orderType' => ['required', 'in:dine_in,takeaway'],
             'customerName' => ['required', 'string', 'max:100'],
             'tableNumber' => ['required_if:orderType,dine_in', 'nullable', 'string', 'max:30'],
             'orderNotes' => ['nullable', 'string', 'max:255'],
@@ -598,7 +598,7 @@ class Cashier extends Component
 
         if ($this->requireShift && $this->shift === null) {
             throw ValidationException::withMessages([
-                'paymentMethodId' => 'Buka shift terlebih dahulu sebelum menerima pembayaran.',
+                'paymentMethodId' => 'Buka toko terlebih dahulu sebelum menerima pembayaran.',
             ]);
         }
 

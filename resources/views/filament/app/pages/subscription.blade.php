@@ -6,11 +6,11 @@
             <p class="text-sm text-slate-500">Tidak ada kafe aktif pada sesi ini.</p>
         </x-filament::section>
     @else
-        <div class="relative overflow-hidden rounded-3xl border border-navy-500/20 bg-gradient-to-r from-navy-500/10 via-orange-500/10 to-navy-500/10 p-6 shadow-sm">
+        <div class="relative overflow-hidden rounded-3xl border border-navy-500/20 bg-gradient-to-r from-navy-500/10 via-orange-500/10 to-navy-500/10 p-4 shadow-sm sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <span class="rounded-full bg-navy-500/10 px-3 py-1 text-xs font-bold text-navy-900">Akun Kafe Terdaftar</span>
-                    <h2 class="mt-2 font-display text-2xl font-black text-slate-900">{{ $tenant->name }}</h2>
+                    <h2 class="mt-2 break-words font-display text-xl font-black text-slate-900 sm:text-2xl">{{ $tenant->name }}</h2>
                     <p class="mt-1 text-xs text-slate-500">Paket Langganan Kafe & Multi-Outlet Sitrans</p>
                 </div>
                 <x-filament::badge :color="$this->statusColor()" size="lg">
@@ -35,8 +35,8 @@
         </div>
 
         @if (! $tenant->isActive())
-            <div class="rounded-3xl border border-rose-300 bg-rose-50/80 p-6 shadow-sm">
-                <div class="flex items-start gap-4">
+            <div class="rounded-3xl border border-rose-300 bg-rose-50/80 p-4 shadow-sm sm:p-6">
+                <div class="flex items-start gap-3 sm:gap-4">
                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-600 text-white shadow-sm">
                         <x-filament::icon icon="heroicon-o-exclamation-triangle" class="h-5 w-5" />
                     </div>

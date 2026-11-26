@@ -49,7 +49,7 @@ it('places a paid online order', function () {
 
     $response = $this->withHeader('X-Api-Key', $this->key)->postJson('/api/v1/orders', [
         'customer_name' => 'Budi',
-        'type' => 'pickup',
+        'type' => 'takeaway',
         'payment_method' => 'qris',
         'items' => [
             ['product_id' => $product->getKey(), 'quantity' => 2],
@@ -59,7 +59,7 @@ it('places a paid online order', function () {
     $response->assertCreated()
         ->assertJsonPath('data.status', 'paid')
         ->assertJsonPath('data.channel', 'online')
-        ->assertJsonPath('data.type', 'pickup');
+        ->assertJsonPath('data.type', 'takeaway');
 
     $order = Order::query()->latest('id')->firstOrFail();
 

@@ -2,6 +2,9 @@
 
 namespace App\Support\Uploads;
 
+use App\Models\Bundle;
+use App\Models\Category;
+use App\Models\Product;
 use Closure;
 use Filament\Forms\Components\FileUpload;
 use Illuminate\Support\Facades\Storage;
@@ -51,6 +54,41 @@ final class ImageUpload
         }
 
         return Storage::disk(config('uploads.disk'))->url($path);
+    }
+
+    /**
+     * Gambar netral untuk data yang belum punya foto. Tidak menebak foto
+     * dari nama menu supaya pelanggan tidak melihat foto yang menyesatkan.
+     */
+    public static function placeholderUrl(): string
+    {
+        return asset('images/menu-placeholder.svg');
+    }
+
+    /**
+     * Hapus file foto hanya bila tidak ada lagi baris (produk, kategori,
+     * paket — termasuk yang di-soft-delete, di tenant mana pun) yang masih
+     * menunjuk ke path yang sama. Mencegah satu penggantian foto ikut
+     * menghapus foto yang dipakai bersama oleh data lain.
+     */
+    public static function deleteIfUnreferenced(?string $path): void
+    {
+        if (blank($path)) {
+            return;
+        }
+
+        foreach ([Product::class, Category::class, Bundle::class] as $model) {
+            $inUse = $model::query()
+                ->withoutGlobalScopes()
+                ->where('image_path', $path)
+                ->exists();
+
+            if ($inUse) {
+                return;
+            }
+        }
+
+        Storage::disk(config('uploads.disk'))->delete($path);
     }
 
     /**

@@ -95,8 +95,8 @@ class ManageSettings extends Page
                 ->description('Kendalikan alur kasir di layar POS.')
                 ->schema([
                     Toggle::make('require_shift')
-                        ->label('Wajib buka shift sebelum pembayaran')
-                        ->helperText('Jika aktif, kasir harus membuka shift dan mencatat modal awal sebelum menerima pembayaran.'),
+                        ->label('Wajib buka toko sebelum pembayaran')
+                        ->helperText('Jika aktif, kasir harus membuka toko dan mencatat modal awal sebelum menerima pembayaran.'),
                     TextInput::make('discount_pin_threshold')
                         ->label('Batas diskon tanpa PIN')
                         ->numeric()

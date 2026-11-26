@@ -208,7 +208,7 @@ class Storefront extends Component
             // Sama dengan kasir: tipe & nama pelanggan wajib, meja wajib untuk Dine In.
             'customerName' => ['required', 'string', 'max:100'],
             'tableNumber' => ['required_if:type,dine_in', 'nullable', 'string', 'max:30'],
-            'type' => ['required', 'in:dine_in,takeaway,pickup'],
+            'type' => ['required', 'in:dine_in,takeaway'],
             'paymentMethod' => ['required', 'string'],
         ], [], [
             'customerName' => 'nama pelanggan',

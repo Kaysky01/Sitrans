@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Tenant\BelongsToTenant;
+use App\Support\Uploads\ImageUpload;
 use Database\Factories\BundleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,6 +17,23 @@ class Bundle extends Model
 {
     /** @use HasFactory<BundleFactory> */
     use BelongsToTenant, HasFactory, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        // Bersihkan foto lama saat diganti, dan hapus foto saat paket dihapus
+        // permanen, selama file itu tidak dipakai data lain.
+        static::updated(function (Bundle $bundle): void {
+            $original = $bundle->getOriginal('image_path');
+
+            if ($bundle->wasChanged('image_path') && filled($original) && $original !== $bundle->image_path) {
+                ImageUpload::deleteIfUnreferenced($original);
+            }
+        });
+
+        static::forceDeleted(function (Bundle $bundle): void {
+            ImageUpload::deleteIfUnreferenced($bundle->image_path);
+        });
+    }
 
     protected function casts(): array
     {

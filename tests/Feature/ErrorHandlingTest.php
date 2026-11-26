@@ -253,7 +253,7 @@ it('replays the same online order for a repeated idempotency key', function () {
 
     $payload = [
         'customer_name' => 'Budi',
-        'type' => 'pickup',
+        'type' => 'takeaway',
         'items' => [['product_id' => $product->getKey(), 'quantity' => 1]],
     ];
 

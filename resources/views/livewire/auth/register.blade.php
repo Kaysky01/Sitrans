@@ -1,5 +1,5 @@
 <div class="min-h-screen bg-gradient-to-br from-orange-50/40 via-navy-50/30 to-slate-50 dark:from-espresso-950 dark:via-espresso-900 dark:to-espresso-950">
-    <div class="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-4 py-8 lg:grid-cols-12 sm:px-6">
+    <div class="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-3 py-6 sm:px-6 sm:py-8 lg:grid-cols-12">
         <!-- Left Brand & Imagery Showcase Panel (5 cols) -->
         <aside class="relative hidden h-full min-h-[640px] flex-col justify-between overflow-hidden rounded-[32px] bg-gradient-to-br from-navy-900 to-navy-500 p-10 text-white shadow-xl lg:col-span-5 lg:flex">
             <!-- Background Image with Overlay -->
@@ -58,8 +58,8 @@
 
         <!-- Right Form Panel (7 cols) -->
         <main class="flex items-center justify-center lg:col-span-7">
-            <div class="w-full max-w-lg rounded-3xl border border-slate-200/80 bg-white/95 p-6 shadow-xl backdrop-blur-md sm:p-10 dark:border-cream-100/10 dark:bg-espresso-900/95">
-                <div class="mb-6 flex items-center justify-between">
+            <div class="w-full max-w-lg rounded-3xl border border-slate-200/80 bg-white/95 p-5 shadow-xl backdrop-blur-md sm:p-10 dark:border-cream-100/10 dark:bg-espresso-900/95">
+                <div class="mb-6 flex flex-col-reverse items-start gap-3 min-[420px]:flex-row min-[420px]:justify-between">
                     <div>
                         <div class="inline-flex items-center gap-1.5 rounded-full bg-navy-50 px-3 py-0.5 text-xs font-bold text-navy-500 dark:bg-navy-900 dark:text-navy-200">
                             <span>✨ Registrasi Cepat</span>
@@ -73,7 +73,7 @@
                         </p>
                     </div>
 
-                    <a href="{{ route('landing') }}" class="lg:hidden text-xs font-semibold text-slate-500 hover:text-slate-800">
+                    <a href="{{ route('landing') }}" class="shrink-0 text-xs font-semibold text-slate-500 hover:text-slate-800 lg:hidden">
                         &larr; Beranda
                     </a>
                 </div>
@@ -137,7 +137,7 @@
 
                     <button type="submit" wire:loading.attr="disabled"
                         class="mt-2 w-full rounded-xl bg-gradient-to-r from-navy-500 to-navy-400 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-navy-500/30 transition hover:from-navy-900 hover:to-navy-500 disabled:opacity-60">
-                        <span wire:loading.remove class="inline-flex items-center gap-2">
+                        <span wire:loading.remove class="inline-flex items-center justify-center gap-2">
                             <span>Mulai Uji Coba Gratis 14 Hari</span>
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />

@@ -1,4 +1,4 @@
-<div class="min-h-screen bg-slate-100 px-4 py-10 antialiased dark:bg-slate-950">
+<div class="min-h-screen bg-slate-100 px-3 py-6 sm:px-4 sm:py-10 antialiased dark:bg-slate-950">
     <style>
         @media print {
             body * { visibility: hidden; }
@@ -10,7 +10,7 @@
 
     <div class="mx-auto max-w-sm">
         <!-- Physical Receipt Card Preview -->
-        <div id="struk" class="rounded-3xl border border-slate-200/80 bg-white p-6 font-mono text-sm text-slate-800 shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
+        <div id="struk" class="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 font-mono text-sm text-slate-800 shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
             <!-- Receipt Header -->
             <div class="text-center">
                 @if ($receipt?->show_logo ?? true)
@@ -30,11 +30,11 @@
             <div class="my-3 border-t border-dashed border-slate-300 dark:border-slate-700"></div>
 
             <!-- Receipt Meta -->
-            <div class="flex justify-between text-xs text-slate-600 dark:text-slate-400">
+            <div class="flex flex-wrap justify-between gap-x-3 gap-y-0.5 text-xs text-slate-600 dark:text-slate-400">
                 <span>No: <strong class="text-slate-900 dark:text-white">#{{ $order->number }}</strong></span>
                 <span>{{ $order->created_at?->format('d/m/Y H:i') }}</span>
             </div>
-            <div class="mt-1 flex justify-between text-xs text-slate-600 dark:text-slate-400">
+            <div class="mt-1 flex flex-wrap justify-between gap-x-3 gap-y-0.5 text-xs text-slate-600 dark:text-slate-400">
                 <span>Tipe: <strong class="text-slate-900 dark:text-white">{{ $order->type->shortLabel() }}</strong></span>
                 <span>Kasir: {{ $order->cashier?->name ?? 'Kasir' }}</span>
             </div>
@@ -52,9 +52,9 @@
             <ul class="space-y-2.5">
                 @foreach ($order->items as $item)
                     <li>
-                        <div class="flex justify-between font-bold text-slate-800 dark:text-slate-100">
-                            <span>{{ $item->name }}{{ $item->variant_name ? ' ('.$item->variant_name.')' : '' }}</span>
-                            <span class="tabular">{{ \App\Support\Format::rupiah($item->line_total) }}</span>
+                        <div class="flex justify-between gap-3 font-bold text-slate-800 dark:text-slate-100">
+                            <span class="min-w-0 break-words">{{ $item->name }}{{ $item->variant_name ? ' ('.$item->variant_name.')' : '' }}</span>
+                            <span class="shrink-0 tabular">{{ \App\Support\Format::rupiah($item->line_total) }}</span>
                         </div>
                         @foreach ($item->modifiers as $modifier)
                             <p class="pl-2 text-[11px] text-navy-500 dark:text-navy-200">+ {{ $modifier->name }}</p>
@@ -135,7 +135,7 @@
                 </div>
             @endif
 
-            <form wire:submit="sendEmail" class="flex gap-2">
+            <form wire:submit="sendEmail" class="flex flex-col gap-2 min-[400px]:flex-row">
                 <input type="email" wire:model="email" placeholder="Kirim ke email pelanggan..."
                     class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-navy-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
                 <button type="submit" wire:target="sendEmail" wire:loading.attr="disabled"
@@ -146,7 +146,7 @@
             </form>
             @error('email') <p class="text-xs font-semibold text-rose-600">{{ $message }}</p> @enderror
 
-            <div class="flex gap-3 pt-1">
+            <div class="flex flex-col gap-3 pt-1 min-[400px]:flex-row">
                 <button type="button" onclick="window.print()"
                     class="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-navy-500 to-navy-400 px-5 py-3 text-xs font-black text-white shadow-lg shadow-navy-500/25 transition hover:from-navy-900 hover:to-navy-500">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

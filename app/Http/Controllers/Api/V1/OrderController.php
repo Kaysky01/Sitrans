@@ -16,7 +16,7 @@ class OrderController
     {
         $data = $request->validate([
             'outlet_id' => ['nullable', 'integer'],
-            'type' => ['nullable', 'in:dine_in,takeaway,pickup'],
+            'type' => ['nullable', 'in:dine_in,takeaway'],
             'customer_name' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:255'],
             'payment_method' => ['nullable', 'string', 'max:30'],
