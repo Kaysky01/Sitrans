@@ -2,6 +2,7 @@
 
 namespace App\Modules\Reporting\Services;
 
+use App\Support\Export\CsvCell;
 use Carbon\CarbonInterface;
 
 /**
@@ -112,7 +113,7 @@ final class ReportCsv
         $handle = fopen('php://temp', 'r+');
 
         foreach ($lines as $line) {
-            fputcsv($handle, $line);
+            fputcsv($handle, CsvCell::row($line));
         }
 
         rewind($handle);

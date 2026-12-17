@@ -1,0 +1,7 @@
+# Folder unggahan publik: hanya file statis (foto). Jangan pernah jalankan skrip.
+<FilesMatch "\.(php\d?|phtml|phar|phps|pht|cgi|pl|py|sh|asp|aspx|jsp)$">
+    Require all denied
+</FilesMatch>
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>

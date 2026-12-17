@@ -4,12 +4,14 @@ namespace App\Filament\App\Resources\Products\Pages;
 
 use App\Filament\App\Resources\Products\ProductResource;
 use App\Modules\Catalog\Services\ProductCsv;
+use App\Support\Export\CsvCell;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ListProducts extends ListRecords
@@ -26,21 +28,34 @@ class ListProducts extends ListRecords
                 ->icon('heroicon-o-arrow-up-tray')
                 ->color('gray')
                 ->visible(fn (): bool => auth()->user()?->can('menu.manage') ?? false)
+                ->authorize(fn (): bool => auth()->user()?->can('menu.manage') ?? false)
                 ->form([
                     FileUpload::make('file')
                         ->label('Berkas CSV')
                         ->disk('local')
                         ->directory('imports')
                         ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel'])
+                        ->maxSize(1024)
                         ->helperText('Kolom: name, sku, category, price, cost, is_active, track_stock.')
                         ->required(),
                 ])
                 ->action(function (array $data): void {
                     $path = Storage::disk('local')->path($data['file']);
 
-                    $stats = app(ProductCsv::class)->import($path);
+                    try {
+                        $stats = app(ProductCsv::class)->import($path);
+                    } catch (ValidationException $exception) {
+                        Notification::make()
+                            ->title('Impor dibatalkan')
+                            ->body(collect($exception->errors())->flatten()->first() ?? 'Berkas CSV tidak valid.')
+                            ->danger()
+                            ->send();
 
-                    Storage::disk('local')->delete($data['file']);
+                        return;
+                    } finally {
+                        // Berkas sementara selalu dihapus, termasuk saat impor gagal.
+                        Storage::disk('local')->delete($data['file']);
+                    }
 
                     Notification::make()
                         ->title('Impor selesai')
@@ -64,7 +79,7 @@ class ListProducts extends ListRecords
                         fwrite($handle, "\xEF\xBB\xBF");
 
                         foreach ($rows as $row) {
-                            fputcsv($handle, $row);
+                            fputcsv($handle, CsvCell::row($row));
                         }
 
                         fclose($handle);
