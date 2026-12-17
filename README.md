@@ -172,7 +172,7 @@ php artisan test --compact
 vendor/bin/pint --dirty
 
 # Membuat / mempromosikan super admin
-php artisan sitrans:super-admin admin@example.com --name="Nama Admin"
+php artisan sitrans:super-admin admin@sitrans.biz.id --name="Nama Admin"
 
 # Sinkronisasi permission untuk semua tenant lama
 php artisan sitrans:sync-permissions

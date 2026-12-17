@@ -48,7 +48,7 @@ return [
     */
     'admin_contact' => [
         'whatsapp' => env('SITRANS_ADMIN_WHATSAPP'),
-        'email' => env('SITRANS_ADMIN_EMAIL', 'halo@sitrans.id'),
+        'email' => env('SITRANS_ADMIN_EMAIL', 'halo@sitrans.biz.id'),
         'payment_instructions' => env('SITRANS_PAYMENT_INSTRUCTIONS', 'Transfer ke rekening resmi Sitrans yang dikirim admin, lalu kirim bukti transfer lewat WhatsApp atau email.'),
     ],
 ];

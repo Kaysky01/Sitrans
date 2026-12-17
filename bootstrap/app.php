@@ -28,6 +28,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
 
+        // Hanya terima Host sitrans.biz.id (dan subdomainnya, mis. www) di produksi, supaya
+        // link reset password tidak bisa diarahkan ke domain lain lewat header
+        // Host palsu. Otomatis nonaktif di environment local & saat test.
+        $middleware->trustHosts();
+
         $middleware->alias([
             'tenant' => ResolveTenant::class,
             'tenant.active' => EnsureTenantIsActive::class,
