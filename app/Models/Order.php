@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
-    'outlet_id', 'cash_shift_id', 'user_id', 'number', 'channel', 'type', 'status',
+    'outlet_id', 'cash_shift_id', 'requested_payment_method_id', 'user_id', 'number', 'channel', 'type', 'status',
     'fulfillment_status', 'customer_name', 'table_number',
     'subtotal', 'discount_total', 'discount_type', 'discount_value',
     'tax_amount', 'service_amount', 'grand_total', 'paid_total', 'change_total',
@@ -96,6 +96,24 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * Metode bayar pilihan pelanggan untuk pesanan online yang belum dibayar.
+     *
+     * @return BelongsTo<PaymentMethod, $this>
+     */
+    public function requestedPaymentMethod(): BelongsTo
+    {
+        return $this->belongsTo(PaymentMethod::class, 'requested_payment_method_id');
+    }
+
+    /**
+     * Pesanan online yang masih menunggu kasir mengonfirmasi pembayaran.
+     */
+    public function awaitsPaymentConfirmation(): bool
+    {
+        return $this->channel === OrderChannel::Online && $this->status === OrderStatus::Open;
     }
 
     /**

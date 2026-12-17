@@ -43,8 +43,8 @@
                         </div>
                         <div>
                             <div class="inline-flex items-center gap-1.5 rounded-full bg-navy-100 px-3 py-0.5 text-xs font-bold text-navy-900 dark:bg-navy-900 dark:text-navy-200">
-                                <span class="h-2 w-2 rounded-full bg-navy-500 animate-ping"></span>
-                                <span>Pesanan Diterima Sistem</span>
+                                <span class="h-2 w-2 rounded-full bg-amber-500 animate-ping"></span>
+                                <span>Menunggu Konfirmasi Kasir</span>
                             </div>
                             <h2 class="mt-1 font-display text-xl font-black text-slate-900 sm:text-2xl dark:text-cream-100">Terima Kasih atas Pesanan Anda!</h2>
                             <p class="text-xs sm:text-sm text-slate-600 dark:text-cream-300">
@@ -106,7 +106,7 @@
                                 </div>
                             </div>
                             <p class="text-xs text-navy-500 font-semibold dark:text-navy-200">
-                                Sistem kasir otomatis mendeteksi pembayaran QRIS Anda secara real-time.
+                                Setelah membayar, tunjukkan bukti pembayaran ke kasir. Pesanan diproses setelah kasir mengonfirmasi pembayaran Anda.
                             </p>
                         </div>
                     @elseif ($placedPaymentMethod === 'cash')

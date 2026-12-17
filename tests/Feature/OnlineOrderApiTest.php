@@ -39,7 +39,7 @@ it('returns the menu for the tenant', function () {
         ->assertJsonPath('data.0.price', 24000);
 });
 
-it('places a paid online order', function () {
+it('places an online order that awaits cashier payment confirmation', function () {
     $product = Product::factory()->create([
         'tenant_id' => $this->tenant->getKey(),
         'name' => 'Matcha Latte',
@@ -57,7 +57,10 @@ it('places a paid online order', function () {
     ]);
 
     $response->assertCreated()
-        ->assertJsonPath('data.status', 'paid')
+        ->assertJsonPath('data.status', 'open')
+        ->assertJsonPath('data.awaiting_payment_confirmation', true)
+        ->assertJsonPath('data.requested_payment_method', 'qris')
+        ->assertJsonPath('data.paid_total', 0)
         ->assertJsonPath('data.channel', 'online')
         ->assertJsonPath('data.type', 'takeaway');
 

@@ -7,6 +7,7 @@ use App\Filament\Admin\Resources\Tenants\Pages\EditTenant;
 use App\Filament\Admin\Resources\Tenants\Pages\ListTenants;
 use App\Filament\Admin\Resources\Tenants\Schemas\TenantForm;
 use App\Filament\Admin\Resources\Tenants\Tables\TenantsTable;
+use App\Models\SubscriptionPayment;
 use App\Models\Tenant;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -39,7 +40,9 @@ class TenantResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->withCount(['users', 'outlets']);
+        return parent::getEloquentQuery()
+            ->withCount(['users', 'outlets'])
+            ->withSum(['subscriptionPayments as paid_total' => fn (Builder $query) => $query->where('status', SubscriptionPayment::STATUS_PAID)], 'amount');
     }
 
     public static function getPages(): array

@@ -98,7 +98,41 @@ it('places an online order from the storefront', function () {
     $order = Order::query()->withoutGlobalScopes()->latest('id')->firstOrFail();
 
     expect($order->channel)->toBe(OrderChannel::Online)
-        ->and($order->status)->toBe(OrderStatus::Paid)
+        ->and($order->status)->toBe(OrderStatus::Open)
+        ->and($order->awaitsPaymentConfirmation())->toBeTrue()
+        ->and($order->requested_payment_method_id)->not->toBeNull()
+        ->and($order->payments()->count())->toBe(0)
         ->and($order->customer_name)->toBe('Budi')
         ->and((float) $order->grand_total)->toBe(27500.0);
+});
+
+it('keeps the tenant context on follow-up Livewire requests from guests', function () {
+    app(TenantManager::class)->set($this->tenant);
+    $product = Product::factory()->create(['tenant_id' => $this->tenant->getKey(), 'price' => 25000]);
+    app(TenantManager::class)->forget();
+
+    $component = Livewire::test(Storefront::class, ['tenant' => $this->tenant]);
+
+    // Setiap request Livewire berikutnya adalah request HTTP baru tanpa tenant.
+    app(TenantManager::class)->forget();
+
+    $component->call('addToCart', $product->getKey())
+        ->assertHasNoErrors()
+        ->assertSet('cart.0.product_id', $product->getKey());
+});
+
+it('caps the quantity a guest can order per line', function () {
+    app(TenantManager::class)->set($this->tenant);
+    $product = Product::factory()->create(['tenant_id' => $this->tenant->getKey(), 'price' => 25000]);
+    app(TenantManager::class)->forget();
+
+    Livewire::test(Storefront::class, ['tenant' => $this->tenant])
+        ->call('addToCart', $product->getKey())
+        ->set('cart.0.quantity', 1000000)
+        ->set('customerName', 'Sari')
+        ->set('type', 'takeaway')
+        ->call('placeOrder')
+        ->assertHasErrors('cart');
+
+    expect(Order::query()->withoutGlobalScopes()->count())->toBe(0);
 });

@@ -50,7 +50,9 @@ class ProductsTable
                     ->label('Satuan')
                     ->formatStateUsing(fn (Product $record): string => $record->unitLabel())
                     ->toggleable(),
-                ToggleColumn::make('is_sold_out')->label('Habis'),
+                ToggleColumn::make('is_sold_out')
+                    ->label('Habis')
+                    ->disabled(fn (Product $record): bool => ! ProductResource::canEdit($record)),
                 IconColumn::make('is_active')->label('Aktif')->boolean(),
             ])
             ->defaultSort(fn (Builder $query): Builder => $query->orderBy('sort_order')->orderBy('name'))

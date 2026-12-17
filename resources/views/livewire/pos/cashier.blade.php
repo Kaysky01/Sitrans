@@ -269,12 +269,12 @@
 
         <!-- RIGHT: Order Summary & Cart Panel — bottom-sheet di bawah xl, panel tetap di xl+ -->
         <aside @class([
-            'fixed inset-x-0 bottom-0 top-[7.5rem] z-40 mx-auto flex w-full max-w-lg flex-col rounded-t-3xl border-t border-slate-200 bg-white shadow-2xl shadow-slate-900/25 transition-transform duration-300 ease-out sm:bottom-2 sm:max-w-md sm:rounded-3xl dark:border-slate-800 dark:bg-slate-900 xl:static xl:mx-0 xl:shrink-0 xl:translate-y-0 xl:rounded-none xl:border-l xl:border-t-0 xl:shadow-soft xl:transition-none dark:xl:border-t-0',
+            'fixed inset-x-0 bottom-0 top-14 z-40 sm:top-[7.5rem] mx-auto flex w-full max-w-lg flex-col rounded-t-3xl border-t border-slate-200 bg-white shadow-2xl shadow-slate-900/25 transition-transform duration-300 ease-out sm:bottom-2 sm:max-w-md sm:rounded-3xl dark:border-slate-800 dark:bg-slate-900 xl:static xl:mx-0 xl:shrink-0 xl:translate-y-0 xl:rounded-none xl:border-l xl:border-t-0 xl:shadow-soft xl:transition-none dark:xl:border-t-0',
             'translate-y-0' => $showCart,
             'translate-y-full' => ! $showCart,
         ])>
-            <!-- Order Header — detail pesanan wajib: tipe, nama pelanggan, meja (Dine In), catatan -->
-            <div class="shrink-0 border-b border-slate-100 px-4 pb-3.5 pt-4 dark:border-slate-800 sm:px-5">
+            <!-- Judul pesanan + langkah: selalu terlihat di atas -->
+            <div class="shrink-0 border-b border-slate-100 px-4 pb-3 pt-4 dark:border-slate-800 sm:px-5">
                 @php($step = $this->currentStep)
 
                 <div class="flex items-start justify-between gap-3">
@@ -313,64 +313,26 @@
                         </li>
                     @endforeach
                 </ol>
-
-                <div class="mt-3 space-y-2">
-                    @if ($errors->any())
-                        <div class="rounded-xl bg-danger-50 px-3 py-2 dark:bg-navy-900">
-                            @foreach ($errors->all() as $error)
-                                <p class="text-[11px] font-semibold text-danger-700 dark:text-danger-300">{{ $error }}</p>
-                            @endforeach
-                        </div>
-                    @endif
-
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Tipe Pesanan <span class="text-danger-600">*</span></p>
-                        <span class="text-[10px] text-slate-400" title="Dine In: makan di kafe. Take Away: bungkus bawa pulang sekarang.">Panduan tipe</span>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        @foreach (\App\Modules\Pos\Enums\OrderType::cases() as $type)
-                            <button type="button" wire:click="$set('orderType', '{{ $type->value }}')"
-                                title="{{ $type->label() }} — {{ $type->description() }}"
-                                @class([
-                                    'rounded-full px-3.5 py-1.5 text-xs font-bold transition',
-                                    'bg-navy-500 text-white shadow-sm shadow-navy-600/20' => $orderType === $type->value,
-                                    'bg-slate-100 text-slate-500 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300' => $orderType !== $type->value,
-                                ])>
-                                {{ $type->shortLabel() }}
-                            </button>
-                        @endforeach
-                    </div>
-                    @if ($orderType !== '')
-                        <p class="rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
-                            {{ \App\Modules\Pos\Enums\OrderType::from($orderType)->description() }}
-                        </p>
-                    @endif
-
-                    <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-                        <label class="block">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Nama Pelanggan <span class="text-danger-600">*</span></span>
-                            <input type="text" wire:model.live.debounce.400ms="customerName" placeholder="Nama pembeli"
-                                class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-navy-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                        </label>
-                        <label class="block" x-cloak x-show="$wire.orderType === 'dine_in'">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Nomor Meja <span class="text-danger-600">*</span></span>
-                            <input type="text" wire:model.live.debounce.400ms="tableNumber" placeholder="Meja 01"
-                                class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-navy-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                        </label>
-                    </div>
-
-                    <label class="block">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Catatan <span class="text-slate-400 normal-case">(opsional)</span></span>
-                        <input type="text" wire:model.live.debounce.400ms="orderNotes" placeholder="Contoh: less sugar, tanpa terasi"
-                            class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-navy-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                    </label>
-                </div>
             </div>
 
-            <!-- Items List -->
-            <div class="min-h-0 flex-1 overflow-y-auto px-4 py-2 sm:px-5">
+            <!-- Satu area scroll: daftar menu dipilih + detail pesanan, supaya
+                 keranjang tidak terjepit di kotak kecil pada layar HP/tablet -->
+            <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                @if ($errors->any())
+                    <div class="mx-4 mt-3 rounded-xl bg-danger-50 px-3 py-2 sm:mx-5 dark:bg-navy-900">
+                        @foreach ($errors->all() as $error)
+                            <p class="text-[11px] font-semibold text-danger-700 dark:text-danger-300">{{ $error }}</p>
+                        @endforeach
+                    </div>
+                @endif
+
+                <!-- Items List -->
+                <div class="px-4 pt-2 sm:px-5">
+                    @if ($this->order !== null && $this->order->items->isNotEmpty())
+                        <p class="pt-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Menu Dipilih ({{ $this->order->items->count() }})</p>
+                    @endif
                 @if ($this->order === null || $this->order->items->isEmpty())
-                    <div class="flex flex-col items-center justify-center py-16 text-center">
+                    <div class="flex flex-col items-center justify-center py-10 text-center">
                         <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-2xl text-slate-400 dark:bg-slate-800">
                             🛒
                         </div>
@@ -416,10 +378,57 @@
                         @endforeach
                     </ul>
                 @endif
+                </div>
+
+                <!-- Detail pesanan wajib: tipe, nama pelanggan, meja (Dine In), catatan -->
+                <div class="mt-1 space-y-2 border-t border-slate-100 px-4 pb-4 pt-3.5 sm:px-5 dark:border-slate-800">
+
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Tipe Pesanan <span class="text-danger-600">*</span></p>
+                        <span class="text-[10px] text-slate-400" title="Dine In: makan di kafe. Take Away: bungkus bawa pulang sekarang.">Panduan tipe</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        @foreach (\App\Modules\Pos\Enums\OrderType::cases() as $type)
+                            <button type="button" wire:click="$set('orderType', '{{ $type->value }}')"
+                                title="{{ $type->label() }} — {{ $type->description() }}"
+                                @class([
+                                    'rounded-full px-3.5 py-1.5 text-xs font-bold transition',
+                                    'bg-navy-500 text-white shadow-sm shadow-navy-600/20' => $orderType === $type->value,
+                                    'bg-slate-100 text-slate-500 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300' => $orderType !== $type->value,
+                                ])>
+                                {{ $type->shortLabel() }}
+                            </button>
+                        @endforeach
+                    </div>
+                    @if ($orderType !== '')
+                        <p class="rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+                            {{ \App\Modules\Pos\Enums\OrderType::from($orderType)->description() }}
+                        </p>
+                    @endif
+
+                    <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+                        <label class="block">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Nama Pelanggan <span class="text-danger-600">*</span></span>
+                            <input type="text" wire:model.live.debounce.400ms="customerName" placeholder="Nama pembeli"
+                                class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-navy-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+                        </label>
+                        <label class="block" x-cloak x-show="$wire.orderType === 'dine_in'">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Nomor Meja <span class="text-danger-600">*</span></span>
+                            <input type="text" wire:model.live.debounce.400ms="tableNumber" placeholder="Meja 01"
+                                class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-navy-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+                        </label>
+                    </div>
+
+                    <label class="block">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Catatan <span class="text-slate-400 normal-case">(opsional)</span></span>
+                        <input type="text" wire:model.live.debounce.400ms="orderNotes" placeholder="Contoh: less sugar, tanpa terasi"
+                            class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-navy-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+                    </label>
+                </div>
             </div>
 
             <!-- Bill Calculations & Payment Trigger -->
-            <div class="shrink-0 border-t border-slate-100 bg-slate-50/60 px-4 py-4 dark:border-slate-800 dark:bg-slate-950/40 sm:px-5">
+            <div class="shrink-0 border-t border-slate-100 bg-slate-50/60 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/40 sm:px-5 sm:py-4">
                 <div class="flex justify-between py-0.5 text-xs text-slate-600 dark:text-slate-400">
                     <span>Subtotal</span>
                     <span class="tabular font-medium">{{ \App\Support\Format::rupiah($this->order?->subtotal ?? 0) }}</span>
@@ -453,12 +462,12 @@
                 <!-- Footer Actions -->
                 <div class="mt-3 grid grid-cols-2 gap-2.5">
                     <button type="button" wire:click="openDiscountModal" @disabled($this->order === null)
-                        class="rounded-full bg-slate-200/70 px-4 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-300/70 disabled:opacity-40 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+                        class="rounded-full bg-slate-200/70 px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-300/70 disabled:opacity-40 sm:py-3 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
                         % Diskon
                     </button>
                     <button type="button" wire:click="newOrder"
                         title="Kosongkan keranjang saat ini dan mulai transaksi baru"
-                        class="rounded-full bg-slate-200/70 px-4 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-300/70 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+                        class="rounded-full bg-slate-200/70 px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-300/70 sm:py-3 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
                         + Transaksi Baru
                     </button>
                 </div>

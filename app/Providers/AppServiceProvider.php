@@ -12,6 +12,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -35,6 +36,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Di produksi semua URL (termasuk link reset password) wajib HTTPS.
+        URL::forceHttps($this->app->isProduction());
+
         Gate::before(function (User $user, string $ability): ?bool {
             if ($user->is_super_admin) {
                 return true;

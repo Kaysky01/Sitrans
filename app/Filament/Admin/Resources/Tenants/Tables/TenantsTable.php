@@ -3,12 +3,19 @@
 namespace App\Filament\Admin\Resources\Tenants\Tables;
 
 use App\Models\Tenant;
+use App\Modules\Tenancy\Services\SubscriptionService;
+use App\Support\Format;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -39,7 +46,23 @@ class TenantsTable
                         Tenant::STATUS_SUSPENDED => 'danger',
                         default => 'gray',
                     }),
-                TextColumn::make('trial_ends_at')->label('Akhir uji coba')->dateTime('d M Y')->placeholder('—')->sortable(),
+                TextColumn::make('access_ends_at')
+                    ->label('Aktif sampai')
+                    ->state(fn (Tenant $record): ?string => $record->accessEndsAt()?->translatedFormat('d M Y'))
+                    ->placeholder('Tanpa batas')
+                    ->description(fn (Tenant $record): ?string => match (true) {
+                        $record->accessEndsAt() === null => null,
+                        ! $record->isActive() => 'Sudah berakhir',
+                        default => 'Sisa '.$record->daysLeft().' hari',
+                    })
+                    ->color(fn (Tenant $record): string => ! $record->isActive() ? 'danger' : (($record->daysLeft() ?? 99) <= 7 ? 'warning' : 'gray')),
+                TextColumn::make('trial_ends_at')->label('Akhir uji coba')->dateTime('d M Y')->placeholder('—')->sortable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('paid_total')
+                    ->label('Total dibayar')
+                    ->formatStateUsing(fn ($state): string => Format::rupiah($state ?? 0))
+                    ->placeholder(Format::rupiah(0))
+                    ->alignEnd()
+                    ->sortable(),
                 TextColumn::make('users_count')->label('Pengguna')->counts('users')->alignEnd(),
                 TextColumn::make('outlets_count')->label('Outlet')->counts('outlets')->alignEnd(),
                 TextColumn::make('created_at')->label('Terdaftar')->dateTime('d M Y')->sortable()->toggleable(),
@@ -77,8 +100,72 @@ class TenantsTable
 
                         Notification::make()->title($record->name.' ditangguhkan')->warning()->send();
                     }),
+                Action::make('add_time')
+                    ->label('Tambah Waktu')
+                    ->icon('heroicon-o-clock')
+                    ->color('primary')
+                    ->modalHeading(fn (Tenant $record): string => 'Tambah waktu langganan · '.$record->name)
+                    ->modalDescription(fn (Tenant $record): string => 'Masa aktif saat ini: '.($record->accessEndsAt()?->translatedFormat('d F Y') ?? 'tanpa batas').'. Waktu tambahan disambung dari tanggal berakhir yang masih berjalan.')
+                    ->modalSubmitActionLabel('Tambah Waktu')
+                    ->schema([
+                        Select::make('duration')
+                            ->label('Durasi')
+                            ->options(fn (): array => static::durationOptions())
+                            ->default('1')
+                            ->required()
+                            ->live()
+                            ->afterStateUpdated(function (?string $state, Set $set): void {
+                                $plans = app(SubscriptionService::class)->plans();
+                                $set('amount', $plans[(int) $state] ?? 0);
+                            }),
+                        TextInput::make('custom_days')
+                            ->label('Jumlah hari')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(3650)
+                            ->required(fn (Get $get): bool => $get('duration') === 'custom')
+                            ->visible(fn (Get $get): bool => $get('duration') === 'custom'),
+                        TextInput::make('amount')
+                            ->label('Nominal diterima')
+                            ->numeric()
+                            ->minValue(0)
+                            ->prefix('Rp')
+                            ->default(fn (): int => app(SubscriptionService::class)->plans()[1] ?? 0)
+                            ->helperText('Isi 0 untuk bonus / kompensasi tanpa pembayaran.')
+                            ->required(),
+                        Select::make('method')
+                            ->label('Metode pembayaran')
+                            ->options(static::methodOptions())
+                            ->default('Transfer bank'),
+                        Textarea::make('note')
+                            ->label('Catatan')
+                            ->rows(2)
+                            ->maxLength(500),
+                    ])
+                    ->action(function (Tenant $record, array $data): void {
+                        $service = app(SubscriptionService::class);
+                        $isCustom = $data['duration'] === 'custom';
+                        $months = $isCustom ? null : (int) $data['duration'];
+                        $days = $isCustom ? (int) $data['custom_days'] : $service->daysFor((int) $months);
+
+                        $payment = $service->extend(
+                            $record,
+                            $days,
+                            auth()->user(),
+                            (float) $data['amount'],
+                            $months,
+                            $data['method'] ?? null,
+                            $data['note'] ?? null,
+                        );
+
+                        Notification::make()
+                            ->title('Langganan '.$record->name.' aktif sampai '.$payment->period_end?->translatedFormat('d F Y'))
+                            ->success()
+                            ->send();
+                    }),
                 Action::make('extend')
-                    ->label('Perpanjang')
+                    ->label('Perpanjang Uji Coba')
                     ->icon('heroicon-o-calendar-days')
                     ->action(function (Tenant $record): void {
                         $start = $record->trial_ends_at !== null && $record->trial_ends_at->isFuture()
@@ -103,5 +190,32 @@ class TenantsTable
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function durationOptions(): array
+    {
+        $options = [];
+
+        foreach (app(SubscriptionService::class)->plans() as $months => $price) {
+            $options[(string) $months] = $months.' bulan · '.Format::rupiah($price);
+        }
+
+        return $options + ['custom' => 'Jumlah hari lain…'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function methodOptions(): array
+    {
+        return [
+            'Transfer bank' => 'Transfer bank',
+            'QRIS' => 'QRIS',
+            'Tunai' => 'Tunai',
+            'Bonus' => 'Bonus / kompensasi',
+        ];
     }
 }

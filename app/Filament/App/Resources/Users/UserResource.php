@@ -58,12 +58,29 @@ class UserResource extends Resource
      */
     public static function canEdit(Model $record): bool
     {
-        return ! static::isTenantOwner($record) && static::allowsResourcePermission('manage');
+        return ! static::isTenantOwner($record)
+            && ! static::belongsToOtherTenant($record)
+            && static::allowsResourcePermission('manage');
     }
 
     public static function canDelete(Model $record): bool
     {
-        return ! static::isTenantOwner($record) && static::allowsResourcePermission('manage');
+        return ! static::isTenantOwner($record)
+            && ! static::belongsToOtherTenant($record)
+            && static::allowsResourcePermission('manage');
+    }
+
+    /**
+     * Akun yang juga terdaftar di kafe lain tidak boleh diubah (email/kata
+     * sandi) dari kafe ini — mencegah pengambilalihan akun lintas kafe.
+     */
+    protected static function belongsToOtherTenant(Model $record): bool
+    {
+        $tenant = app(TenantManager::class)->current();
+
+        return $record instanceof User
+            && $tenant !== null
+            && $record->tenants()->whereKeyNot($tenant->getKey())->exists();
     }
 
     protected static function isTenantOwner(Model $record): bool

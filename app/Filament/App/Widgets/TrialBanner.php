@@ -2,6 +2,7 @@
 
 namespace App\Filament\App\Widgets;
 
+use App\Filament\App\Pages\Subscription;
 use App\Support\Tenant\TenantManager;
 use Filament\Widgets\Widget;
 
@@ -33,6 +34,8 @@ class TrialBanner extends Widget
         return [
             'daysLeft' => $daysLeft,
             'endsAt' => $tenant?->trial_ends_at,
+            // Halaman langganan khusus Owner; staf lain tidak diberi tautan.
+            'canManageSubscription' => Subscription::canAccess(),
         ];
     }
 }

@@ -20,11 +20,11 @@ class OrderController
             'customer_name' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:255'],
             'payment_method' => ['nullable', 'string', 'max:30'],
-            'items' => ['required', 'array', 'min:1'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_id' => ['required', 'integer'],
             'items.*.product_variant_id' => ['nullable', 'integer'],
-            'items.*.quantity' => ['nullable', 'numeric', 'min:1'],
-            'items.*.modifier_ids' => ['nullable', 'array'],
+            'items.*.quantity' => ['nullable', 'numeric', 'min:1', 'max:999'],
+            'items.*.modifier_ids' => ['nullable', 'array', 'max:30'],
             'items.*.modifier_ids.*' => ['integer'],
             'items.*.notes' => ['nullable', 'string', 'max:255'],
         ]);
@@ -129,6 +129,9 @@ class OrderController
             'service_amount' => (float) $order->service_amount,
             'grand_total' => (float) $order->grand_total,
             'paid_total' => (float) $order->paid_total,
+            // Pesanan online menunggu kasir mengonfirmasi pembayaran.
+            'awaiting_payment_confirmation' => $order->awaitsPaymentConfirmation(),
+            'requested_payment_method' => $order->requestedPaymentMethod?->code,
             'items' => $order->items->map(fn ($item): array => [
                 'name' => $item->name,
                 'variant_name' => $item->variant_name,

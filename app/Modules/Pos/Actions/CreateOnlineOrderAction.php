@@ -9,12 +9,18 @@ use App\Models\Outlet;
 use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Modules\Inventory\Services\StockLedger;
 use App\Modules\Pos\Enums\OrderChannel;
 use App\Modules\Pos\Enums\OrderType;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Creates, prices and pays an order placed through the public ordering API.
+ * Membuat dan menghitung harga pesanan dari storefront / API publik.
+ *
+ * Pesanan TIDAK langsung dibayar: statusnya tetap "Belum dibayar" sampai
+ * kasir mengonfirmasi pembayaran dari papan Pesanan Masuk. Stok hanya
+ * dicek di sini dan baru dipotong saat pembayaran dikonfirmasi.
  */
 final class CreateOnlineOrderAction
 {
@@ -22,7 +28,7 @@ final class CreateOnlineOrderAction
         private readonly CreateOrderAction $createOrder,
         private readonly AddOrderItemAction $addItem,
         private readonly RecalculateOrderAction $recalculate,
-        private readonly PayOrderAction $pay,
+        private readonly StockLedger $stock,
     ) {}
 
     /**
@@ -43,6 +49,17 @@ final class CreateOnlineOrderAction
      */
     public function execute(Outlet $outlet, array $data): Order
     {
+        return DB::transaction(fn (): Order => $this->place($outlet, $data));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function place(Outlet $outlet, array $data): Order
+    {
+        // Validasi metode bayar lebih dulu supaya tidak ada pesanan setengah jadi.
+        $method = $this->resolvePaymentMethod($data['payment_method'] ?? null);
+
         $order = $this->createOrder->execute($outlet, [
             'channel' => OrderChannel::Online,
             'type' => $data['type'] ?? OrderType::Takeaway,
@@ -94,16 +111,13 @@ final class CreateOnlineOrderAction
         $this->recalculate->execute($order);
         $order->refresh();
 
-        $method = $this->resolvePaymentMethod($data['payment_method'] ?? null);
+        // Tolak lebih awal bila stok tidak cukup; stok dipotong saat kasir
+        // mengonfirmasi pembayaran.
+        $this->stock->ensureAvailabilityForOrder($order);
 
-        $this->pay->execute($order, [[
-            'payment_method_id' => $method->getKey(),
-            'method_name' => $method->name,
-            'method_type' => $method->type,
-            'amount' => (float) $order->grand_total,
-        ]]);
+        $order->forceFill(['requested_payment_method_id' => $method->getKey()])->save();
 
-        return $order->refresh()->load(['items.modifiers', 'payments']);
+        return $order->refresh()->load(['items.modifiers', 'payments', 'requestedPaymentMethod']);
     }
 
     private function resolveVariant(Product $product, ?int $variantId): ?ProductVariant

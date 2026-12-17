@@ -13,12 +13,18 @@ use App\Modules\Pos\Enums\OrderType;
 use App\Support\Tenant\TenantManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Storefront extends Component
 {
+    /** Batas jumlah per baris keranjang dari pelanggan publik. */
+    public const MAX_LINE_QUANTITY = 99;
+
+    #[Locked]
     public Tenant $tenant;
 
     public string $search = '';
@@ -64,6 +70,18 @@ class Storefront extends Component
         if ($firstMethod !== null) {
             $this->paymentMethod = $firstMethod->code;
         }
+    }
+
+    /**
+     * Setiap aksi Livewire (tambah keranjang, pesan) adalah request HTTP baru
+     * tanpa user login, jadi konteks tenant harus dipasang ulang di sini;
+     * tanpa ini TenantScope menolak semua query menu.
+     */
+    public function hydrate(): void
+    {
+        abort_unless($this->tenant->isActive(), 404);
+
+        app(TenantManager::class)->set($this->tenant);
     }
 
     /**
@@ -154,7 +172,7 @@ class Storefront extends Component
 
         foreach ($this->cart as $index => $line) {
             if ($line['product_id'] === $product->getKey() && $line['product_variant_id'] === $variant?->getKey()) {
-                $this->cart[$index]['quantity'] += 1;
+                $this->cart[$index]['quantity'] = min(self::MAX_LINE_QUANTITY, $line['quantity'] + 1);
 
                 return;
             }
@@ -173,7 +191,7 @@ class Storefront extends Component
     public function increment(int $index): void
     {
         if (isset($this->cart[$index])) {
-            $this->cart[$index]['quantity'] += 1;
+            $this->cart[$index]['quantity'] = min(self::MAX_LINE_QUANTITY, $this->cart[$index]['quantity'] + 1);
         }
     }
 
@@ -204,6 +222,32 @@ class Storefront extends Component
             return;
         }
 
+        if (count($this->cart) > 50) {
+            $this->addError('cart', 'Keranjang terlalu banyak baris. Maksimal 50 menu per pesanan.');
+
+            return;
+        }
+
+        foreach ($this->cart as $line) {
+            $quantity = $line['quantity'] ?? 0;
+
+            if (! is_numeric($quantity) || $quantity < 1 || $quantity > self::MAX_LINE_QUANTITY) {
+                $this->addError('cart', 'Jumlah per menu harus antara 1 dan '.self::MAX_LINE_QUANTITY.'.');
+
+                return;
+            }
+        }
+
+        // Halaman ini publik tanpa login: batasi jumlah pesanan per IP per
+        // kafe agar tidak bisa dibanjiri pesanan palsu.
+        $throttleKey = 'storefront-order:'.$this->tenant->getKey().':'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $this->addError('cart', 'Terlalu banyak pesanan dalam waktu singkat. Coba lagi dalam '.RateLimiter::availableIn($throttleKey).' detik.');
+
+            return;
+        }
+
         $this->validate([
             // Sama dengan kasir: tipe & nama pelanggan wajib, meja wajib untuk Dine In.
             'customerName' => ['required', 'string', 'max:100'],
@@ -225,6 +269,8 @@ class Storefront extends Component
 
             return;
         }
+
+        RateLimiter::hit($throttleKey, 300);
 
         try {
             $order = $action->execute($outlet, [

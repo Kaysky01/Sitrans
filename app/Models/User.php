@@ -15,7 +15,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'phone', 'password', 'pin', 'avatar_path', 'is_super_admin', 'last_active_tenant_id'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'pin', 'avatar_path', 'last_active_tenant_id'])]
 #[Hidden(['password', 'pin', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {

@@ -26,6 +26,7 @@ use App\Modules\Pos\Enums\OrderType;
 use App\Modules\Pos\Enums\PaymentType;
 use App\Modules\Pos\Services\CashShiftService;
 use App\Modules\Pos\Support\Money;
+use App\Support\Access\RequiresPermission;
 use App\Support\Access\RoleDefinitions;
 use App\Support\Audit\ActivityLogger;
 use App\Support\Tenant\OutletManager;
@@ -41,6 +42,13 @@ use Livewire\Component;
 #[Layout('components.layouts.base')]
 class Cashier extends Component
 {
+    use RequiresPermission;
+
+    protected function requiredPermission(): string
+    {
+        return 'pos.use';
+    }
+
     public ?int $orderId = null;
 
     public string $search = '';

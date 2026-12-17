@@ -4,7 +4,9 @@ namespace App\Filament\App\Pages;
 
 use App\Models\Outlet;
 use App\Modules\Reporting\Services\ReportCsv;
+use App\Modules\Reporting\Services\ReportXlsx;
 use App\Modules\Reporting\Services\SalesSummary;
+use App\Support\Tenant\TenantManager;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
@@ -12,6 +14,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -54,11 +57,31 @@ class SalesReport extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('exportExcel')
+                ->label('Unduh Excel')
+                ->icon(Heroicon::OutlinedTableCells)
+                ->color('primary')
+                ->action(fn () => $this->exportExcel()),
             Action::make('export')
-                ->label('Ekspor CSV')
+                ->label('CSV')
                 ->icon(Heroicon::OutlinedArrowDownTray)
+                ->color('gray')
                 ->action(fn () => $this->exportCsv()),
         ];
+    }
+
+    public function exportExcel(): BinaryFileResponse
+    {
+        abort_unless(auth()->user()?->can('reports.view'), 403);
+
+        [$from, $to] = $this->bounds();
+
+        $cafe = app(TenantManager::class)->current()?->name ?? 'Kafe';
+        $outlet = $this->outletId !== null ? Outlet::query()->find($this->outletId)?->name : null;
+
+        return app(ReportXlsx::class)
+            ->sales($from, $to, $this->outletId, $cafe, $outlet)
+            ->download('laporan-penjualan-'.$from->toDateString().'-'.$to->toDateString().'.xlsx');
     }
 
     public function exportCsv(): StreamedResponse

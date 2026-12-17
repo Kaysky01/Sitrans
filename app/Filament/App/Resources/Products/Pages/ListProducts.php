@@ -19,8 +19,7 @@ class ListProducts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            // Sembunyikan tambah & impor bagi role yang tidak dapat mengelola menu;
-            // ekspor boleh bagi siapa pun yang dapat melihat.
+            // Tambah, impor, dan ekspor hanya untuk role yang dapat mengelola menu.
             ...(ProductResource::canCreate() ? [CreateAction::make()->label('Tambah Menu')] : []),
             Action::make('import')
                 ->label('Impor CSV')
@@ -49,10 +48,13 @@ class ListProducts extends ListRecords
                         ->success()
                         ->send();
                 }),
+            // Ekspor memuat HPP (harga modal), jadi hanya untuk pengelola menu.
             Action::make('export')
                 ->label('Ekspor CSV')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('gray')
+                ->visible(fn (): bool => auth()->user()?->can('menu.manage') ?? false)
+                ->authorize(fn (): bool => auth()->user()?->can('menu.manage') ?? false)
                 ->action(function (): StreamedResponse {
                     $rows = app(ProductCsv::class)->rows();
 

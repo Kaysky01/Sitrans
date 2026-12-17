@@ -5,6 +5,7 @@ namespace App\Livewire\Auth;
 use App\Modules\Tenancy\Actions\RegisterTenantAction;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -62,11 +63,24 @@ class Register extends Component
 
     public function register(RegisterTenantAction $action): void
     {
+        // Middleware throttle di route hanya menjaga GET halaman; submit
+        // Livewire lewat /livewire/update sehingga dibatasi di sini juga.
+        $throttleKey = 'register-submit:'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 10)) {
+            $this->addError('email', 'Terlalu banyak percobaan pendaftaran. Coba lagi dalam '.ceil(RateLimiter::availableIn($throttleKey) / 60).' menit.');
+
+            return;
+        }
+
+        RateLimiter::hit($throttleKey, 600);
+
         $data = $this->validate();
 
         $result = $action->execute($data);
 
         Auth::login($result['owner']);
+        session()->regenerate();
         session(['active_tenant_id' => $result['tenant']->getKey()]);
 
         $this->redirect('/app', navigate: true);

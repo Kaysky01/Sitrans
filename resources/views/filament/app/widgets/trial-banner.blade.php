@@ -13,11 +13,13 @@
                 @endif
             </div>
         </div>
-        <a href="{{ \App\Filament\App\Pages\Subscription::getUrl(panel: 'app') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-navy-600 shadow-sm border border-slate-200 transition hover:bg-slate-50 hover:border-navy-500">
-            <span>Kelola Langganan</span>
-            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-            </svg>
-        </a>
+        @if ($canManageSubscription)
+            <a href="{{ \App\Filament\App\Pages\Subscription::getUrl(panel: 'app') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-navy-600 shadow-sm border border-slate-200 transition hover:bg-slate-50 hover:border-navy-500">
+                <span>Kelola Langganan</span>
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+            </a>
+        @endif
     </div>
 </x-filament-widgets::widget>

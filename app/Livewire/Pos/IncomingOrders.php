@@ -2,10 +2,15 @@
 
 namespace App\Livewire\Pos;
 
+use App\Exceptions\AppError;
 use App\Models\Order;
 use App\Models\Outlet;
+use App\Models\PaymentMethod;
 use App\Modules\Pos\Actions\AdvanceOrderFulfillmentAction;
+use App\Modules\Pos\Actions\ConfirmOnlineOrderPaymentAction;
+use App\Modules\Pos\Actions\VoidOrderAction;
 use App\Modules\Pos\Enums\OrderFulfillmentStatus;
+use App\Support\Access\RequiresPermission;
 use App\Support\Tenant\OutletManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -19,11 +24,26 @@ use Livewire\Component;
  */
 class IncomingOrders extends Component
 {
+    use RequiresPermission;
+
+    protected function requiredPermission(): string
+    {
+        return 'orders.view';
+    }
+
     public string $filter = 'all';
 
     public ?string $toastMessage = null;
 
     public string $toastType = 'success';
+
+    /**
+     * Metode bayar yang dipilih kasir per pesanan online (order id => method id).
+     * Default-nya metode yang dipilih pelanggan.
+     *
+     * @var array<int, int|string|null>
+     */
+    public array $paymentChoice = [];
 
     #[Computed]
     public function outlet(): ?Outlet
@@ -40,7 +60,7 @@ class IncomingOrders extends Component
     public function allActiveOrders(): Collection
     {
         return Order::query()
-            ->with(['items', 'outlet', 'cashier'])
+            ->with(['items', 'outlet', 'cashier', 'requestedPaymentMethod'])
             ->activeFulfillment()
             ->when($this->outlet !== null, fn ($query) => $query->where('outlet_id', $this->outlet->getKey()))
             ->orderBy('ordered_at')
@@ -82,6 +102,89 @@ class IncomingOrders extends Component
         return $this->allActiveOrders
             ->filter(fn (Order $order): bool => $order->fulfillment_status === $status)
             ->values();
+    }
+
+    /**
+     * @return Collection<int, PaymentMethod>
+     */
+    #[Computed]
+    public function paymentMethods(): Collection
+    {
+        return PaymentMethod::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+    }
+
+    public function canHandlePayments(): bool
+    {
+        return auth()->user()?->can('pos.use') ?? false;
+    }
+
+    public function awaitingPaymentCount(): int
+    {
+        return $this->allActiveOrders
+            ->filter(fn (Order $order): bool => $order->awaitsPaymentConfirmation())
+            ->count();
+    }
+
+    /**
+     * Kasir menyatakan pembayaran pesanan online sudah diterima.
+     */
+    public function confirmPayment(int $orderId): void
+    {
+        abort_unless($this->canHandlePayments(), 403);
+
+        $order = $this->allActiveOrders->firstWhere('id', $orderId);
+
+        if ($order === null) {
+            $this->toast('Pesanan tidak ditemukan atau sudah selesai.', 'error');
+
+            return;
+        }
+
+        $choice = $this->paymentChoice[$orderId] ?? null;
+        $methodId = filled($choice) ? (int) $choice : null;
+
+        try {
+            app(ConfirmOnlineOrderPaymentAction::class)->execute($order, auth()->user(), $methodId);
+        } catch (AppError|ValidationException $exception) {
+            $message = $exception instanceof ValidationException
+                ? (collect($exception->errors())->flatten()->first() ?? 'Pembayaran gagal dikonfirmasi.')
+                : $exception->getMessage();
+
+            $this->toast($message, 'error');
+
+            return;
+        }
+
+        unset($this->allActiveOrders, $this->orders, $this->queuePositions, $this->paymentChoice[$orderId]);
+
+        $this->toast("Pembayaran pesanan {$order->number} dikonfirmasi.");
+    }
+
+    /**
+     * Tolak pesanan online yang belum dibayar (pesanan palsu / pelanggan
+     * tidak datang). Tidak ada uang tercatat, jadi tidak perlu PIN supervisor.
+     */
+    public function reject(int $orderId): void
+    {
+        abort_unless($this->canHandlePayments(), 403);
+
+        $order = $this->allActiveOrders->firstWhere('id', $orderId);
+
+        if ($order === null || ! $order->awaitsPaymentConfirmation()) {
+            $this->toast('Hanya pesanan online yang belum dibayar yang bisa ditolak.', 'error');
+
+            return;
+        }
+
+        app(VoidOrderAction::class)->execute($order, auth()->user(), 'Pesanan online ditolak kasir (belum dibayar).');
+
+        unset($this->allActiveOrders, $this->orders, $this->queuePositions);
+
+        $this->toast("Pesanan {$order->number} ditolak.");
     }
 
     public function totalActive(): int

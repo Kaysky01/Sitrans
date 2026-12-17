@@ -27,8 +27,10 @@ class CreateSuperAdminCommand extends Command
         $user->fill([
             'name' => $this->option('name') ?: ($user->name ?: 'Super Admin'),
             'password' => $password,
-            'is_super_admin' => true,
-        ])->save();
+        ]);
+
+        // Sengaja tidak mass-assignable: hak super admin hanya diberikan lewat command ini.
+        $user->forceFill(['is_super_admin' => true])->save();
 
         $this->info("Super admin siap: {$user->email}");
 

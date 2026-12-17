@@ -33,6 +33,11 @@
                     Alur: <strong>Terima</strong> → <strong>Proses</strong> → <strong>Selesai</strong>.
                     Gunakan tombol pada tiap pesanan. Pesanan yang sudah selesai otomatis keluar dari antrean.
                 </p>
+                @if ($this->awaitingPaymentCount() > 0)
+                    <p class="mt-2 inline-flex rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 ring-1 ring-amber-500/30">
+                        {{ $this->awaitingPaymentCount() }} pesanan online menunggu konfirmasi pembayaran
+                    </p>
+                @endif
             </div>
             <div class="flex items-center gap-2 rounded-xl bg-navy-50 px-3.5 py-2.5 text-navy-900 ring-1 ring-navy-500/15">
                 <span class="text-2xl font-black tabular">{{ $total }}</span>
@@ -139,6 +144,41 @@
                             {{ $order->isPaid() ? 'Sudah dibayar' : 'Belum dibayar' }}
                         </p>
                     </div>
+
+                    @if ($order->awaitsPaymentConfirmation())
+                        <div class="rounded-xl bg-amber-50 p-2.5 ring-1 ring-amber-500/30">
+                            <p class="text-[11px] font-bold text-amber-900">Menunggu konfirmasi pembayaran</p>
+                            <p class="mt-0.5 text-[10px] text-amber-800">
+                                Pilihan pelanggan: <strong>{{ $order->requestedPaymentMethod?->name ?? 'tidak dipilih' }}</strong>.
+                                Konfirmasi hanya setelah uang benar-benar diterima.
+                            </p>
+
+                            @if ($this->canHandlePayments())
+                                <select wire:model="paymentChoice.{{ $order->id }}" aria-label="Metode pembayaran pesanan {{ $order->number }}"
+                                    class="mt-2 w-full rounded-lg border-amber-300 bg-white py-1.5 text-xs font-semibold text-slate-700 focus:border-navy-500 focus:ring-navy-500">
+                                    <option value="">{{ $order->requestedPaymentMethod?->name ?? 'Metode default' }} (pilihan pelanggan)</option>
+                                    @foreach ($this->paymentMethods as $method)
+                                        @if ($method->getKey() !== $order->requested_payment_method_id)
+                                            <option value="{{ $method->getKey() }}">{{ $method->name }}</option>
+                                        @endif
+                                    @endforeach
+                                </select>
+
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    <button type="button" wire:click="confirmPayment({{ $order->id }})" wire:loading.attr="disabled"
+                                        wire:confirm="Pembayaran pesanan #{{ $order->number }} sebesar {{ \App\Support\Format::rupiah($order->grand_total) }} sudah diterima?"
+                                        class="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50">
+                                        Konfirmasi Bayar
+                                    </button>
+                                    <button type="button" wire:click="reject({{ $order->id }})" wire:loading.attr="disabled"
+                                        wire:confirm="Tolak pesanan #{{ $order->number }}? Pesanan akan dibatalkan."
+                                        class="rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-rose-700 ring-1 ring-rose-500/40 transition hover:bg-rose-50 disabled:opacity-50">
+                                        Tolak
+                                    </button>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
 
                     <div class="flex flex-wrap gap-2">
                         @if ($status === \App\Modules\Pos\Enums\OrderFulfillmentStatus::Pending)

@@ -5,8 +5,10 @@ namespace App\Livewire\Pos;
 use App\Mail\OrderReceiptMail;
 use App\Models\Order;
 use App\Models\ReceiptSetting;
+use App\Support\Access\RequiresPermission;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Throwable;
@@ -14,6 +16,13 @@ use Throwable;
 #[Layout('components.layouts.base')]
 class Receipt extends Component
 {
+    use RequiresPermission;
+
+    protected function requiredPermission(): string
+    {
+        return 'orders.view';
+    }
+
     public Order $order;
 
     public ?ReceiptSetting $receipt = null;
@@ -42,6 +51,17 @@ class Receipt extends Component
         );
 
         $to = $this->email;
+
+        // Cegah fitur ini dipakai untuk spam email (batas per pengguna).
+        $throttleKey = 'receipt-email:'.auth()->id();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 10)) {
+            $this->sendError = 'Terlalu banyak struk dikirim. Coba lagi dalam '.RateLimiter::availableIn($throttleKey).' detik.';
+
+            return;
+        }
+
+        RateLimiter::hit($throttleKey, 600);
 
         try {
             $this->sendingEmail = true;
