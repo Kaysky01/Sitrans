@@ -40,3 +40,19 @@ it('throttles registration submissions per IP', function () {
 
     expect(User::query()->where('email', 'spam@example.test')->exists())->toBeFalse();
 });
+
+it('reads the real visitor IP only when the request comes through Cloudflare', function () {
+    Illuminate\Support\Facades\Route::get('/_test-ip', fn () => request()->ip());
+
+    // Dari IP Cloudflare: X-Forwarded-For dipercaya.
+    $this->withServerVariables(['REMOTE_ADDR' => '172.64.10.20'])
+        ->withHeader('X-Forwarded-For', '36.80.1.2')
+        ->get('/_test-ip')
+        ->assertSee('36.80.1.2');
+
+    // Langsung ke server dengan header palsu: diabaikan.
+    $this->withServerVariables(['REMOTE_ADDR' => '45.10.20.30'])
+        ->withHeader('X-Forwarded-For', '36.80.1.2')
+        ->get('/_test-ip')
+        ->assertSee('45.10.20.30');
+});
