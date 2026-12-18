@@ -101,6 +101,12 @@ class TenantsTable
                     ->visible(fn (Tenant $record): bool => (int) $record->pending_requests_count > 0)
                     ->url(fn (): string => SubscriptionPaymentResource::getUrl('index', ['tab' => 'pending'])),
                 ActionGroup::make([
+                    Action::make('impersonate')
+                        ->label('Masuk sebagai Kafe')
+                        ->icon('heroicon-o-arrow-top-right-on-square')
+                        ->color('info')
+                        ->url(fn (Tenant $record): string => route('impersonate.start', $record))
+                        ->openUrlInNewTab(),
                     Action::make('activate')
                         ->label('Aktifkan')
                         ->icon('heroicon-o-check-circle')

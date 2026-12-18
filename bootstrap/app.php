@@ -53,6 +53,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 | Request::HEADER_X_FORWARDED_PROTO,
         );
 
+        // Tamu yang membuka halaman terproteksi diarahkan ke login panel yang
+        // sesuai (tidak ada route bernama "login" di aplikasi ini).
+        $middleware->redirectGuestsTo(
+            fn (Request $request): string => $request->is('admin', 'admin/*', 'impersonate/*')
+                ? '/admin/login'
+                : '/app/login',
+        );
+
         $middleware->alias([
             'tenant' => ResolveTenant::class,
             'tenant.active' => EnsureTenantIsActive::class,

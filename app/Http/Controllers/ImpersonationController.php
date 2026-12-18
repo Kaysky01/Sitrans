@@ -11,19 +11,19 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Lets a platform super admin step into a cafe to reproduce a problem. The
- * super admin is logged in as that tenant's owner for the duration of the
- * session; the original identity id is kept in the session so it can be
- * restored. Only super admins may start an impersonation, and the impersonated
- * user cannot reach the platform panel.
+ * Lets a platform super admin step into a cafe to reproduce a problem.
+ *
+ * Super admin tetap login di guard `admin` (/admin); owner kafe dimasukkan ke
+ * guard `web` (/app) di browser yang sama. Selesai = keluar dari guard `web`
+ * saja, sesi admin tidak tersentuh.
  */
 class ImpersonationController extends Controller
 {
     public function start(Request $request, Tenant $tenant): RedirectResponse
     {
-        $admin = $request->user();
+        $admin = Auth::guard('admin')->user();
 
-        abort_unless($admin?->is_super_admin, 403);
+        abort_unless($admin instanceof User && $admin->is_super_admin, 403);
         abort_if($request->session()->has('impersonator_id'), 403, 'Sudah dalam mode masuk sebagai.');
 
         $target = $tenant->users()
@@ -43,7 +43,7 @@ class ImpersonationController extends Controller
         $request->session()->put('active_tenant_id', $tenant->getKey());
         $request->session()->regenerate();
 
-        Auth::login($target);
+        Auth::guard('web')->login($target);
 
         app(ActivityLogger::class)->log(
             'impersonation.start',
@@ -65,10 +65,10 @@ class ImpersonationController extends Controller
 
         abort_unless($adminId !== null, 403);
 
+        // Tutup hanya sesi kafe; sesi admin (guard terpisah) tetap berjalan.
+        Auth::guard('web')->logout();
         $request->session()->forget(['impersonator_id', 'active_tenant_id']);
         $request->session()->regenerate();
-
-        Auth::loginUsingId($adminId);
 
         if ($tenant !== null && $admin !== null) {
             app(ActivityLogger::class)->log(

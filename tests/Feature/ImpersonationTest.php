@@ -19,50 +19,59 @@ beforeEach(function () {
     $this->admin = User::factory()->create(['is_super_admin' => true]);
 });
 
-it('lets a super admin step into a tenant', function () {
-    $this->actingAs($this->admin)
+it('lets a super admin step into a tenant while staying signed in to /admin', function () {
+    $this->actingAs($this->admin, 'admin')
         ->get(route('impersonate.start', $this->tenant))
         ->assertRedirect(route('filament.app.pages.dashboard'))
         ->assertSessionHas('impersonator_id', $this->admin->getKey())
         ->assertSessionHas('active_tenant_id', $this->tenant->getKey());
 
-    $this->assertAuthenticatedAs($this->owner);
+    $this->assertAuthenticatedAs($this->owner, 'web');
+    $this->assertAuthenticatedAs($this->admin, 'admin');
 });
 
 it('forbids a non super admin from impersonating', function () {
-    $this->actingAs($this->owner)
+    $this->actingAs($this->owner, 'admin')
         ->get(route('impersonate.start', $this->tenant))
         ->assertForbidden();
-
-    $this->assertAuthenticatedAs($this->owner);
 });
 
-it('returns to the admin account when stopping', function () {
-    $this->actingAs($this->owner)
+it('sends guests to the admin login instead of impersonating', function () {
+    $this->get(route('impersonate.start', $this->tenant))->assertRedirect('/admin/login');
+});
+
+it('closes only the cafe session when stopping', function () {
+    $this->actingAs($this->admin, 'admin');
+
+    $this->actingAs($this->owner, 'web')
         ->withSession(['impersonator_id' => $this->admin->getKey(), 'active_tenant_id' => $this->tenant->getKey()])
         ->post(route('impersonate.stop'))
         ->assertRedirect(route('filament.admin.pages.dashboard'))
         ->assertSessionMissing('impersonator_id');
 
-    $this->assertAuthenticatedAs($this->admin);
+    $this->assertGuest('web');
+    $this->assertAuthenticatedAs($this->admin, 'admin');
 });
 
 it('refuses to impersonate a tenant without active users', function () {
     $empty = Tenant::factory()->create();
 
-    $this->actingAs($this->admin)
+    $this->actingAs($this->admin, 'admin')
         ->get(route('impersonate.start', $empty))
         ->assertRedirect(route('filament.admin.resources.tenants.index'))
         ->assertSessionHas('impersonation_error');
 
-    $this->assertAuthenticatedAs($this->admin);
+    $this->assertGuest('web');
 });
 
 it('keeps the impersonated user signed in on the next request', function () {
-    $this->actingAs($this->admin)->get(route('impersonate.start', $this->tenant));
+    $this->actingAs($this->admin, 'admin')->get(route('impersonate.start', $this->tenant));
+
+    // Request berikutnya di tab kafe memakai guard bawaan (web).
+    auth()->shouldUse('web');
 
     $this->get(route('filament.app.pages.dashboard'))->assertSuccessful();
 
-    $this->assertAuthenticatedAs($this->owner);
+    $this->assertAuthenticatedAs($this->owner, 'web');
     expect(app(TenantManager::class)->current()?->getKey())->toBe($this->tenant->getKey());
 });

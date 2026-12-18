@@ -11,10 +11,13 @@ Route::view('/', 'welcome')->name('landing');
 
 Route::get('/m/{tenant:slug}', Storefront::class)->name('storefront');
 
-Route::middleware('auth')->group(function () {
-    Route::get('/impersonate/{tenant}', [ImpersonationController::class, 'start'])->name('impersonate.start');
-    Route::post('/impersonate/stop', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
-});
+// Mulai: hanya super admin yang login di /admin. Selesai: dari sesi kafe.
+Route::get('/impersonate/{tenant}', [ImpersonationController::class, 'start'])
+    ->middleware('auth:admin')
+    ->name('impersonate.start');
+Route::post('/impersonate/stop', [ImpersonationController::class, 'stop'])
+    ->middleware('auth')
+    ->name('impersonate.stop');
 
 Route::middleware(['guest', 'throttle:register'])->group(function () {
     Route::get('/register', Register::class)->name('register');

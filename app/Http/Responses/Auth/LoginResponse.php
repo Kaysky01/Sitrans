@@ -18,7 +18,10 @@ class LoginResponse implements Responsable
 {
     public function toResponse($request): RedirectResponse|Redirector
     {
-        return redirect()->intended($this->landingUrl(auth()->user()));
+        // Guard milik panel yang sedang dipakai (web untuk /app, admin untuk /admin).
+        $user = Filament::auth()->user();
+
+        return redirect()->intended($this->landingUrl($user instanceof User && ! $user->is_super_admin ? $user : null));
     }
 
     /**

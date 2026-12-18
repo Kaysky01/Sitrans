@@ -141,13 +141,12 @@ describe('resolver middleware', function () {
         $this->actingAs($user)->getJson('/_test/tenant')->assertForbidden();
     });
 
-    it('lets super admins through without a tenant context', function () {
+    it('keeps super admins out of tenant routes (they use /admin or impersonation)', function () {
         $user = User::factory()->superAdmin()->create();
 
         $this->actingAs($user)
             ->getJson('/_test/tenant')
-            ->assertOk()
-            ->assertJson(['tenant' => null]);
+            ->assertForbidden();
     });
 
     it('isolates data end to end over HTTP', function () {

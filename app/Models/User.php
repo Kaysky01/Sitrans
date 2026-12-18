@@ -23,6 +23,12 @@ class User extends Authenticatable implements FilamentUser
     use HasFactory, HasRoles, InteractsWithTenants, Notifiable;
 
     /**
+     * Role & permission kafe selalu memakai guard "web", juga saat kode
+     * berjalan di panel /admin (guard "admin").
+     */
+    protected string $guard_name = 'web';
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

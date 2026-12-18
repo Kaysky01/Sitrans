@@ -25,18 +25,18 @@ beforeEach(function () {
 });
 
 it('lets a super admin view the platform dashboard', function () {
-    $this->actingAs($this->superAdmin)->get('/admin')->assertSuccessful();
+    $this->actingAs($this->superAdmin, 'admin')->get('/admin')->assertSuccessful();
 });
 
 it('lists every tenant to the super admin', function () {
-    $this->actingAs($this->superAdmin)
+    $this->actingAs($this->superAdmin, 'admin')
         ->get('/admin/tenants')
         ->assertSuccessful()
         ->assertSee('Kopi Kelola');
 });
 
 it('blocks a tenant owner from the admin panel', function () {
-    $this->actingAs($this->owner)->get('/admin')->assertForbidden();
+    $this->actingAs($this->owner, 'admin')->get('/admin')->assertForbidden();
 });
 
 it('blocks a super admin from the tenant panel', function () {
@@ -44,13 +44,13 @@ it('blocks a super admin from the tenant panel', function () {
 });
 
 it('suspends and reactivates a tenant from the table', function () {
-    Livewire::actingAs($this->superAdmin)
+    Livewire::actingAs($this->superAdmin, 'admin')
         ->test(ListTenants::class)
         ->callTableAction('suspend', $this->tenant);
 
     expect($this->tenant->fresh()->status)->toBe(Tenant::STATUS_SUSPENDED);
 
-    Livewire::actingAs($this->superAdmin)
+    Livewire::actingAs($this->superAdmin, 'admin')
         ->test(ListTenants::class)
         ->callTableAction('activate', $this->tenant->fresh());
 
@@ -60,7 +60,7 @@ it('suspends and reactivates a tenant from the table', function () {
 it('extends a tenant trial by the configured window', function () {
     $this->tenant->update(['status' => Tenant::STATUS_SUSPENDED, 'trial_ends_at' => now()->subDay()]);
 
-    Livewire::actingAs($this->superAdmin)
+    Livewire::actingAs($this->superAdmin, 'admin')
         ->test(ListTenants::class)
         ->callTableAction('extend', $this->tenant);
 
@@ -71,7 +71,7 @@ it('extends a tenant trial by the configured window', function () {
 });
 
 it('creates a tenant and its owner through the admin panel', function () {
-    Livewire::actingAs($this->superAdmin)
+    Livewire::actingAs($this->superAdmin, 'admin')
         ->test(CreateTenant::class)
         ->fillForm([
             'name' => 'Warung Baru',

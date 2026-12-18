@@ -167,7 +167,7 @@ it('lets the super admin add time to a cafe from the tenants table', function ()
     Filament::setCurrentPanel('admin');
     $this->tenant->update(['status' => Tenant::STATUS_TRIAL, 'trial_ends_at' => now()->subDay()]);
 
-    Livewire::actingAs($this->superAdmin)
+    Livewire::actingAs($this->superAdmin, 'admin')
         ->test(ListTenants::class)
         ->callTableAction('add_time', $this->tenant, data: [
             'duration' => '3',
@@ -192,7 +192,7 @@ it('lets the super admin add a custom number of bonus days', function () {
     Filament::setCurrentPanel('admin');
     $this->tenant->update(['status' => Tenant::STATUS_TRIAL, 'trial_ends_at' => now()->subDay()]);
 
-    Livewire::actingAs($this->superAdmin)
+    Livewire::actingAs($this->superAdmin, 'admin')
         ->test(ListTenants::class)
         ->callTableAction('add_time', $this->tenant, data: [
             'duration' => 'custom',
@@ -210,7 +210,7 @@ it('confirms a pending renewal from the admin revenue list', function () {
     Filament::setCurrentPanel('admin');
     $pending = app(SubscriptionService::class)->requestRenewal($this->tenant, $this->owner, 1);
 
-    Livewire::actingAs($this->superAdmin)
+    Livewire::actingAs($this->superAdmin, 'admin')
         ->test(ListSubscriptionPayments::class)
         ->assertCanSeeTableRecords([$pending])
         ->callTableAction('confirm', $pending, data: ['amount' => 149000, 'method' => 'QRIS'])
@@ -225,9 +225,9 @@ it('shows platform revenue on the super admin dashboard', function () {
 
     Filament::setCurrentPanel('admin');
 
-    $this->actingAs($this->superAdmin)->get('/admin')->assertSuccessful();
+    $this->actingAs($this->superAdmin, 'admin')->get('/admin')->assertSuccessful();
 
-    Livewire::actingAs($this->superAdmin)
+    Livewire::actingAs($this->superAdmin, 'admin')
         ->test(PlatformOverview::class)
         ->assertSee('Pendapatan Bulan Ini')
         ->assertSee('Total Pendapatan')
@@ -235,7 +235,7 @@ it('shows platform revenue on the super admin dashboard', function () {
 });
 
 it('blocks tenant owners from the admin revenue pages', function () {
-    $this->actingAs($this->owner)->get('/admin/subscription-payments')->assertForbidden();
+    $this->actingAs($this->owner, 'admin')->get('/admin/subscription-payments')->assertForbidden();
 });
 
 it('notifies super admins when an owner requests a renewal', function () {
@@ -261,7 +261,7 @@ it('rejects a renewal with a reason the owner can read', function () {
     $pending = app(SubscriptionService::class)->requestRenewal($this->tenant, $this->owner, 1);
     $endsBefore = $this->tenant->fresh()->accessEndsAt();
 
-    Livewire::actingAs($this->superAdmin)
+    Livewire::actingAs($this->superAdmin, 'admin')
         ->test(ListSubscriptionPayments::class)
         ->assertSet('activeTab', 'pending')
         ->assertCanSeeTableRecords([$pending])
@@ -281,7 +281,7 @@ it('requires a reason to reject a renewal', function () {
     Filament::setCurrentPanel('admin');
     $pending = app(SubscriptionService::class)->requestRenewal($this->tenant, $this->owner, 1);
 
-    Livewire::actingAs($this->superAdmin)
+    Livewire::actingAs($this->superAdmin, 'admin')
         ->test(ListSubscriptionPayments::class)
         ->callTableAction('cancel', $pending, data: ['reason' => ''])
         ->assertHasTableActionErrors(['reason' => 'required']);
@@ -293,7 +293,7 @@ it('flags cafes with a pending renewal in the tenants table', function () {
     Filament::setCurrentPanel('admin');
     app(SubscriptionService::class)->requestRenewal($this->tenant, $this->owner, 1);
 
-    Livewire::actingAs($this->superAdmin)
+    Livewire::actingAs($this->superAdmin, 'admin')
         ->test(ListTenants::class)
         ->assertSee('Menunggu konfirmasi')
         ->assertTableActionVisible('review_request', $this->tenant)

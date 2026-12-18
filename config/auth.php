@@ -42,6 +42,14 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Super admin platform (/admin) memakai guard terpisah: login admin
+        // tidak dianggap login di sisi kafe (/app, /pos, landing) dan
+        // sebaliknya, walaupun di browser yang sama.
+        'admin' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

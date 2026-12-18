@@ -3,6 +3,7 @@
 use App\Livewire\Auth\Register;
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 
 it('sends basic security headers', function () {
@@ -42,7 +43,7 @@ it('throttles registration submissions per IP', function () {
 });
 
 it('reads the real visitor IP only when the request comes through Cloudflare', function () {
-    Illuminate\Support\Facades\Route::get('/_test-ip', fn () => request()->ip());
+    Route::get('/_test-ip', fn () => request()->ip());
 
     // Dari IP Cloudflare: X-Forwarded-For dipercaya.
     $this->withServerVariables(['REMOTE_ADDR' => '172.64.10.20'])
@@ -55,4 +56,23 @@ it('reads the real visitor IP only when the request comes through Cloudflare', f
         ->withHeader('X-Forwarded-For', '36.80.1.2')
         ->get('/_test-ip')
         ->assertSee('45.10.20.30');
+});
+
+it('keeps the admin login separate from the cafe side', function () {
+    $admin = User::factory()->superAdmin()->create();
+
+    $this->actingAs($admin, 'admin')->get('/admin')->assertSuccessful();
+    auth()->shouldUse('web');
+
+    // Di sisi kafe, super admin dianggap belum login.
+    $this->assertGuest('web');
+    $this->get('/')->assertOk()->assertDontSee('Buka Kasir');
+    $this->get('/app/login')->assertOk();
+    $this->get('/register')->assertOk();
+    $this->get('/pos')->assertRedirect('/app/login');
+});
+
+it('sends guests to the cafe login instead of crashing', function () {
+    $this->get('/pos')->assertRedirect('/app/login');
+    $this->get('/admin')->assertRedirect('/admin/login');
 });

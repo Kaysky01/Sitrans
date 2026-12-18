@@ -23,9 +23,13 @@ class ResolveTenant
     {
         $user = $request->user();
 
-        if (! $user instanceof User || $user->is_super_admin) {
+        if (! $user instanceof User) {
             return $next($request);
         }
+
+        // Super admin bekerja di /admin (guard terpisah). Untuk melihat sisi
+        // kafe gunakan fitur "Masuk sebagai", bukan akun super admin.
+        abort_if($user->is_super_admin, 403, 'Akun super admin hanya untuk panel /admin. Gunakan fitur Masuk sebagai untuk membuka kafe.');
 
         $tenant = $this->resolveFor($user, $request);
 

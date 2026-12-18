@@ -31,6 +31,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('Sitrans Admin')
             ->brandLogo(asset('images/sitrans-logo.png'))
             ->brandLogoHeight('3rem')
+            ->authGuard('admin')
             ->login(RateLimitedLogin::class)
             ->colors([
                 // Brand scale (matches app panel, generated from #0b2545)
