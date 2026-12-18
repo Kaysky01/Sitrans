@@ -195,9 +195,13 @@
                                         @endif
                                     </td>
                                     <td class="py-2.5">
-                                        <x-filament::badge :color="$payment->status === \App\Models\SubscriptionPayment::STATUS_PAID ? 'success' : 'gray'">
-                                            {{ $payment->statusLabel() }}
+                                        @php $rejected = $payment->status === \App\Models\SubscriptionPayment::STATUS_CANCELLED && str_starts_with((string) $payment->note, 'Ditolak admin'); @endphp
+                                        <x-filament::badge :color="$payment->status === \App\Models\SubscriptionPayment::STATUS_PAID ? 'success' : ($rejected ? 'danger' : 'gray')">
+                                            {{ $rejected ? 'Ditolak admin' : $payment->statusLabel() }}
                                         </x-filament::badge>
+                                        @if ($rejected && str_contains((string) $payment->note, ':'))
+                                            <p class="mt-1 max-w-xs text-[11px] text-rose-700">{{ trim(\Illuminate\Support\Str::after($payment->note, ':')) }}</p>
+                                        @endif
                                     </td>
                                     <td class="py-2.5 text-right tabular font-bold text-slate-900">{{ \App\Support\Format::rupiah($payment->amount) }}</td>
                                 </tr>

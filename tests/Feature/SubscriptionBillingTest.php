@@ -237,3 +237,66 @@ it('shows platform revenue on the super admin dashboard', function () {
 it('blocks tenant owners from the admin revenue pages', function () {
     $this->actingAs($this->owner)->get('/admin/subscription-payments')->assertForbidden();
 });
+
+it('notifies super admins when an owner requests a renewal', function () {
+    app(SubscriptionService::class)->requestRenewal($this->tenant, $this->owner, 3);
+
+    $notification = $this->superAdmin->fresh()->notifications()->first();
+
+    expect($notification)->not->toBeNull()
+        ->and($notification->data['title'])->toBe('Pengajuan perpanjangan baru')
+        ->and($notification->data['body'])->toContain('Kopi Langganan')
+        ->and($notification->data['body'])->toContain('3 bulan');
+});
+
+it('notifies the owner when the renewal is confirmed', function () {
+    $pending = app(SubscriptionService::class)->requestRenewal($this->tenant, $this->owner, 1);
+    app(SubscriptionService::class)->confirm($pending, $this->superAdmin, 149000, 'QRIS');
+
+    expect($this->owner->fresh()->notifications()->first()?->data['title'])->toBe('Perpanjangan langganan disetujui');
+});
+
+it('rejects a renewal with a reason the owner can read', function () {
+    Filament::setCurrentPanel('admin');
+    $pending = app(SubscriptionService::class)->requestRenewal($this->tenant, $this->owner, 1);
+    $endsBefore = $this->tenant->fresh()->accessEndsAt();
+
+    Livewire::actingAs($this->superAdmin)
+        ->test(ListSubscriptionPayments::class)
+        ->assertSet('activeTab', 'pending')
+        ->assertCanSeeTableRecords([$pending])
+        ->callTableAction('cancel', $pending, data: ['reason' => 'Bukti transfer belum diterima'])
+        ->assertHasNoTableActionErrors();
+
+    $pending->refresh();
+
+    expect($pending->status)->toBe(SubscriptionPayment::STATUS_CANCELLED)
+        ->and($pending->note)->toBe('Ditolak admin: Bukti transfer belum diterima')
+        ->and($pending->confirmed_by)->toBe($this->superAdmin->getKey())
+        ->and($this->tenant->fresh()->accessEndsAt()?->equalTo($endsBefore))->toBeTrue()
+        ->and($this->owner->fresh()->notifications()->first()?->data['body'])->toContain('Bukti transfer belum diterima');
+});
+
+it('requires a reason to reject a renewal', function () {
+    Filament::setCurrentPanel('admin');
+    $pending = app(SubscriptionService::class)->requestRenewal($this->tenant, $this->owner, 1);
+
+    Livewire::actingAs($this->superAdmin)
+        ->test(ListSubscriptionPayments::class)
+        ->callTableAction('cancel', $pending, data: ['reason' => ''])
+        ->assertHasTableActionErrors(['reason' => 'required']);
+
+    expect($pending->fresh()->isPending())->toBeTrue();
+});
+
+it('flags cafes with a pending renewal in the tenants table', function () {
+    Filament::setCurrentPanel('admin');
+    app(SubscriptionService::class)->requestRenewal($this->tenant, $this->owner, 1);
+
+    Livewire::actingAs($this->superAdmin)
+        ->test(ListTenants::class)
+        ->assertSee('Menunggu konfirmasi')
+        ->assertTableActionVisible('review_request', $this->tenant)
+        ->filterTable('has_pending_request')
+        ->assertCanSeeTableRecords([$this->tenant]);
+});

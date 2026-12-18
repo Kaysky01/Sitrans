@@ -41,7 +41,11 @@ class TenantResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->withCount(['users', 'outlets'])
+            ->withCount([
+                'users',
+                'outlets',
+                'subscriptionPayments as pending_requests_count' => fn (Builder $query) => $query->where('status', SubscriptionPayment::STATUS_PENDING),
+            ])
             ->withSum(['subscriptionPayments as paid_total' => fn (Builder $query) => $query->where('status', SubscriptionPayment::STATUS_PAID)], 'amount');
     }
 

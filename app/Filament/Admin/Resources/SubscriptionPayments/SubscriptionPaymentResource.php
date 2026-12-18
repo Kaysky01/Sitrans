@@ -32,7 +32,7 @@ class SubscriptionPaymentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
 
-    protected static ?string $navigationLabel = 'Pendapatan Langganan';
+    protected static ?string $navigationLabel = 'Perpanjangan & Pendapatan';
 
     protected static ?string $modelLabel = 'pembayaran langganan';
 
@@ -114,9 +114,9 @@ class SubscriptionPaymentResource extends Resource
                         : '—')
                     ->placeholder('—'),
                 TextColumn::make('method')->label('Metode')->placeholder('—')->toggleable(),
-                TextColumn::make('requester.name')->label('Diajukan oleh')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('confirmer.name')->label('Dikonfirmasi')->placeholder('—')->toggleable(),
-                TextColumn::make('note')->label('Catatan')->limit(40)->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('requester.name')->label('Diajukan oleh')->placeholder('Admin')->toggleable(),
+                TextColumn::make('confirmer.name')->label('Diproses oleh')->placeholder('—')->toggleable(),
+                TextColumn::make('note')->label('Catatan')->limit(40)->tooltip(fn (SubscriptionPayment $record): ?string => $record->note)->placeholder('—')->toggleable(),
                 TextColumn::make('amount')
                     ->label('Nominal')
                     ->formatStateUsing(fn ($state): string => Format::rupiah($state))
@@ -181,13 +181,21 @@ class SubscriptionPaymentResource extends Resource
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->visible(fn (SubscriptionPayment $record): bool => $record->isPending())
-                    ->requiresConfirmation()
-                    ->modalHeading('Tolak pengajuan perpanjangan?')
-                    ->modalDescription('Masa aktif kafe tidak berubah. Owner bisa mengajukan lagi.')
-                    ->action(function (SubscriptionPayment $record): void {
-                        app(SubscriptionService::class)->cancel($record);
+                    ->modalHeading(fn (SubscriptionPayment $record): string => 'Tolak pengajuan · '.$record->tenant?->name)
+                    ->modalDescription('Masa aktif kafe tidak berubah. Owner menerima notifikasi beserta alasannya dan bisa mengajukan lagi.')
+                    ->modalSubmitActionLabel('Tolak Pengajuan')
+                    ->schema([
+                        Textarea::make('reason')
+                            ->label('Alasan penolakan')
+                            ->placeholder('Mis. bukti transfer belum diterima / nominal tidak sesuai')
+                            ->rows(3)
+                            ->maxLength(300)
+                            ->required(),
+                    ])
+                    ->action(function (SubscriptionPayment $record, array $data): void {
+                        app(SubscriptionService::class)->cancel($record, auth()->user(), $data['reason'] ?? null);
 
-                        Notification::make()->title('Pengajuan ditolak')->warning()->send();
+                        Notification::make()->title('Pengajuan ditolak')->body('Owner '.$record->tenant?->name.' sudah diberi tahu.')->warning()->send();
                     }),
             ]);
     }

@@ -59,7 +59,7 @@ final class SubscriptionService
     {
         $amount = $this->priceFor($months);
 
-        return DB::transaction(function () use ($tenant, $requester, $months, $note, $amount): SubscriptionPayment {
+        $payment = DB::transaction(function () use ($tenant, $requester, $months, $note, $amount): SubscriptionPayment {
             $pending = SubscriptionPayment::query()
                 ->where('tenant_id', $tenant->getKey())
                 ->pending()
@@ -85,21 +85,42 @@ final class SubscriptionService
                 'status' => SubscriptionPayment::STATUS_PENDING,
             ]);
         });
+
+        app(SubscriptionNotifier::class)->requested($payment->load('tenant'));
+
+        return $payment;
     }
 
-    public function cancel(SubscriptionPayment $payment): void
+    /**
+     * Batalkan pengajuan. Bila $rejectedBy diisi, artinya super admin yang
+     * menolak: alasan disimpan dan owner diberi tahu.
+     */
+    public function cancel(SubscriptionPayment $payment, ?User $rejectedBy = null, ?string $reason = null): void
     {
-        DB::transaction(function () use ($payment): void {
+        $reason = filled($reason) ? trim((string) $reason) : null;
+
+        DB::transaction(function () use ($payment, $rejectedBy, $reason): void {
             $fresh = SubscriptionPayment::query()->lockForUpdate()->findOrFail($payment->getKey());
 
             if (! $fresh->isPending()) {
                 throw ValidationException::withMessages(['payment' => 'Hanya pengajuan yang masih menunggu yang bisa dibatalkan.']);
             }
 
-            $fresh->update(['status' => SubscriptionPayment::STATUS_CANCELLED]);
+            $attributes = ['status' => SubscriptionPayment::STATUS_CANCELLED];
+
+            if ($rejectedBy !== null) {
+                $attributes['confirmed_by'] = $rejectedBy->getKey();
+                $attributes['note'] = 'Ditolak admin'.($reason !== null ? ': '.$reason : '.');
+            }
+
+            $fresh->update($attributes);
         });
 
         $payment->refresh();
+
+        if ($rejectedBy !== null) {
+            app(SubscriptionNotifier::class)->rejected($payment, $reason);
+        }
     }
 
     /**
@@ -107,7 +128,7 @@ final class SubscriptionService
      */
     public function confirm(SubscriptionPayment $payment, User $admin, ?float $amount = null, ?string $method = null, ?string $note = null): SubscriptionPayment
     {
-        return DB::transaction(function () use ($payment, $admin, $amount, $method, $note): SubscriptionPayment {
+        $confirmed = DB::transaction(function () use ($payment, $admin, $amount, $method, $note): SubscriptionPayment {
             $fresh = SubscriptionPayment::query()->lockForUpdate()->findOrFail($payment->getKey());
 
             if (! $fresh->isPending()) {
@@ -132,6 +153,10 @@ final class SubscriptionService
 
             return $fresh;
         });
+
+        app(SubscriptionNotifier::class)->confirmed($confirmed);
+
+        return $confirmed;
     }
 
     /**
@@ -148,7 +173,7 @@ final class SubscriptionService
             throw ValidationException::withMessages(['amount' => 'Nominal tidak boleh negatif.']);
         }
 
-        return DB::transaction(function () use ($tenant, $days, $admin, $amount, $months, $method, $note): SubscriptionPayment {
+        $payment = DB::transaction(function () use ($tenant, $days, $admin, $amount, $months, $method, $note): SubscriptionPayment {
             $locked = Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
             [$start, $end] = $this->nextPeriod($locked, $days);
 
@@ -171,6 +196,10 @@ final class SubscriptionService
 
             return $payment;
         });
+
+        app(SubscriptionNotifier::class)->confirmed($payment);
+
+        return $payment;
     }
 
     public function revenueBetween(CarbonInterface $from, CarbonInterface $to): float
